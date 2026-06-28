@@ -1,0 +1,52 @@
+name: Deploy (Vercel)
+
+# Production deploy to Vercel on merge to main.
+#
+# This workflow stays SKIPPED until you opt in, so it never blocks CI:
+#   1. Create a Vercel project linked to this repo.
+#   2. Add repo secrets:    VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+#   3. Add repo variable:   ENABLE_VERCEL_DEPLOY = true
+#   4. Configure the app's real env vars in the Vercel project settings
+#      (DATABASE_URL, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY,
+#       ANTHROPIC_API_KEY, and optionally HELICONE_API_KEY).
+# See docs/DEPLOYMENT.md for the full guide.
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Deploy to Vercel
+    runs-on: ubuntu-latest
+    # `secrets` cannot be referenced in `if:`, so gate on a repo variable.
+    if: ${{ vars.ENABLE_VERCEL_DEPLOY == 'true' }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Vercel CLI
+        run: pnpm add -g vercel@latest
+
+      - name: Pull Vercel environment
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build project artifacts
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to Vercel
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
