@@ -11,12 +11,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
 };
 
+const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <ClerkProvider>
-      <html lang="en-AU">
-        <body className="min-h-screen bg-background font-sans">{children}</body>
-      </html>
-    </ClerkProvider>
+  const tree = (
+    <html lang="en-AU">
+      <body className="min-h-screen bg-background font-sans">{children}</body>
+    </html>
   );
+  // In demo mode there are no Clerk keys, so skip the provider entirely.
+  return DEMO ? tree : <ClerkProvider>{tree}</ClerkProvider>;
 }

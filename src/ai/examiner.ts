@@ -1,6 +1,7 @@
 import { getAnthropic } from "../lib/anthropic";
 import { buildExaminerPrompt, type ExaminerPromptInput } from "./prompts/examiner-system";
 import { submitScoreTool, ScoreSubmissionSchema, type ScoreSubmission } from "./prompts/examiner-tool-schema";
+import { MOCK_AI, mockExaminerScore } from "./mock";
 
 export interface ExaminerScoreInput extends ExaminerPromptInput {
   model: string;
@@ -14,6 +15,12 @@ export interface ExaminerResult {
 }
 
 export async function scoreAttempt(input: ExaminerScoreInput): Promise<ExaminerResult> {
+  // Demo / no-key mode: deterministic, rubric-shaped score.
+  if (MOCK_AI && !input.byoApiKey) {
+    const score = mockExaminerScore(input.rubric, input.caseTitle, input.differentials);
+    return { score, rawResponse: { mock: true }, model: "mock-examiner" };
+  }
+
   const anthropic = getAnthropic({ byoApiKey: input.byoApiKey });
   const { system, user } = buildExaminerPrompt(input);
 
