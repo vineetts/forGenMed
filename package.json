@@ -13,7 +13,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "seed:cases": "tsx scripts/seed-cases.ts",
-    "eval:examiner": "tsx scripts/eval-examiner.ts"
+    "eval:examiner": "tsx scripts/eval-examiner.ts",
+    "demo:walkthrough": "node scripts/demo-walkthrough.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.0.0",
