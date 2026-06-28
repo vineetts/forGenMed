@@ -1,0 +1,110 @@
+slug: chest-pain-55m-ed
+title: Acute Central Chest Pain
+system: cardio
+difficulty: intermediate
+summary: 55-year-old truck driver presents to ED with 1 hour of central chest pain. Classic cardiac risk profile and presentation; tests history-taking around ACS.
+
+station:
+  type: history_taking
+  time_limit_seconds: 480
+  door_note: |
+    You are an intern in the Emergency Department of Westmead Hospital. The triage
+    nurse hands you a chart for Mr John Papadopoulos, a 55-year-old man who
+    presented 30 minutes ago with central chest pain. His observations are stable
+    but the nurse is concerned.
+
+    Your task: take a focused history. You have 8 minutes. You will not be marked
+    on examination or investigations at this station — history-taking only.
+
+patient:
+  name: John Papadopoulos
+  age: 55
+  gender: male
+  occupation: Long-haul truck driver
+  suburb: Bankstown, NSW
+  register: lay
+  affect: anxious, slightly minimising
+  ice:
+    ideas: "Thinks it's reflux from a dodgy kebab last night"
+    concerns: "Dad died of a heart attack at 58 — he's terrified the same is happening"
+    expectations: "Wants reassurance and to get back home in time for his shift bonus"
+
+clinical:
+  hpc:
+    site: Central chest, behind the breastbone
+    onset: Started about an hour ago while loading pallets into the truck
+    character: Heavy, crushing, like a weight on the chest
+    radiation: Goes down into the left arm and up into the jaw
+    associated:
+      - Sweating heavily
+      - Nauseated, almost vomited
+      - Mildly short of breath
+    timing: Constant since onset, hasn't eased
+    exacerbating: Worse when he tried to keep loading; no change with position or breathing
+    severity: "8 out of 10 at worst, now about 7"
+
+  pmhx:
+    - Hypertension (diagnosed 5 years ago)
+    - High cholesterol
+    - Mild reflux (occasional)
+
+  drugs:
+    - { name: "Karvea (irbesartan)", dose: "150 mg daily" }
+    - { name: "Lipitor (atorvastatin)", dose: "20 mg nocte" }
+    - { name: "Quik-Eze", dose: "PRN for reflux" }
+
+  allergies:
+    - NKDA
+
+  fhx: "Father had fatal MI at 58. Mother has type 2 diabetes. One brother (alive, well)."
+
+  shx:
+    smoking: "30 pack-year history. Still smokes ~15/day. Tried to quit twice."
+    alcohol: "2 standard drinks most nights, more on weekends. Roughly 20 standard drinks/week."
+    recreational: "None currently. Smoked marijuana in his 20s."
+    occupation: "Truck driver — long hauls Sydney to Brisbane. Mostly sedentary, eats takeaway on the road."
+    diet: "Takeaway-heavy. Roadhouse meals, kebabs, meat pies."
+    home: "Lives with wife in Bankstown. Two adult kids who live nearby."
+    atsi: "not_identified"
+
+  ros:
+    cardiovascular: "Some exertional breathlessness over the past 2 months he'd blamed on weight gain."
+    respiratory: "No cough, no haemoptysis"
+    gi: "Occasional reflux for years, no recent change in bowel habit"
+    neuro: "No syncope, no focal weakness"
+
+red_flags:
+  - radiation_to_jaw_and_arm
+  - diaphoresis
+  - exertional_onset
+  - associated_dyspnoea
+  - family_history_premature_cad
+  - active_smoker
+  - hypertension_and_dyslipidaemia
+
+differentials:
+  - dx: "Acute coronary syndrome (STEMI/NSTEMI/unstable angina)"
+    likelihood: high
+    why: "Classic risk profile (55M, smoker, HTN, dyslipidaemia, FHx), exertional onset, radiation, diaphoresis"
+  - dx: "Aortic dissection"
+    likelihood: medium
+    why: "Must exclude — HTN, central chest pain. Should ask about character (tearing), radiation to back."
+  - dx: "Pulmonary embolism"
+    likelihood: low
+    why: "No immobility per se, no leg symptoms, no pleuritic component"
+  - dx: "GORD"
+    likelihood: low
+    why: "Patient's own theory — but doesn't fit exertional pattern or radiation"
+  - dx: "Musculoskeletal (costochondritis)"
+    likelihood: low
+    why: "No positional or palpational change"
+
+hidden_agenda: "He will downplay the severity because he's worried about losing his shift bonus and the cost of an ED admission. He also doesn't want his wife called yet. He'll only admit how bad it is if the student asks directly or empathically picks up on his hesitation."
+
+australian:
+  setting: ed
+  bulk_billed: false
+  pbs_relevant: true
+  notes: "Public ED visit, no out-of-pocket cost. Karvea is the Australian brand for irbesartan."
+
+rubric: standard_history_v1
