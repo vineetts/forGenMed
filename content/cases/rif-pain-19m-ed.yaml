@@ -1,0 +1,84 @@
+slug: rif-pain-19m-ed
+title: Right Iliac Fossa Pain
+system: gi
+difficulty: intermediate
+summary: 19-year-old apprentice with central abdominal pain that migrated to the right iliac fossa over 24 hours, with anorexia and nausea. Tests history-taking around appendicitis and its key differentials.
+
+station:
+  type: history_taking
+  time_limit_seconds: 480
+  door_note: |
+    You are an intern in the Emergency Department at Lyell McEwin Hospital.
+    Mr Jayden Brown, a 19-year-old apprentice electrician, has presented
+    with abdominal pain that has been getting worse since yesterday. He
+    looks uncomfortable lying on the trolley. Take a focused history in
+    8 minutes. You will be marked on history-taking only.
+
+patient:
+  name: Jayden Brown
+  age: 19
+  gender: male
+  occupation: Apprentice electrician
+  suburb: Elizabeth, SA
+  register: lay
+  affect: uncomfortable, lying still, reluctant to move
+  ice:
+    ideas: "Wonders if it's a dodgy kebab or a gut bug going around the site"
+    concerns: "Doesn't want surgery and is worried about losing pay if he's off work"
+    expectations: "Hoping for 'something for the pain' and to go home"
+
+clinical:
+  hpc:
+    site: Started around the belly button, now settled in the right lower abdomen
+    onset: Began about 24 hours ago, came on gradually
+    character: Dull and constant now, sharp when he moves or the car went over bumps
+    radiation: Doesn't really go anywhere, but the right lower side is worst
+    associated:
+      - Off his food since it started, feels sick
+      - Vomited once this morning
+      - Felt hot and sweaty, thinks he might have a temperature
+    timing: Constant and slowly getting worse
+    exacerbating: Worse on moving, coughing and going over speed bumps; a bit better lying still
+    severity: "6-7 out of 10, worse when he moves"
+  pmhx:
+    - Nil significant
+  drugs:
+    - { name: "Took two Panadol last night", dose: "with no real effect" }
+  allergies:
+    - "NKDA"
+  fhx: "No bowel disease in the family that he knows of"
+  shx:
+    smoking: "Vapes; doesn't smoke cigarettes"
+    alcohol: "Drinks on weekends, 6-8 standard drinks on a big night"
+    recreational: "Occasional cannabis"
+    occupation: "Apprentice electrician, on a casual wage"
+    atsi: "not_identified"
+  ros:
+    gi: "No diarrhoea, no blood in the stool; last opened bowels yesterday and was normal"
+    genitourinary: "No pain passing urine; some lower tummy ache but no testicular pain when asked"
+    constitutional: "Feels feverish, no rigors"
+red_flags:
+  - migratory_pain_central_to_rif
+  - pain_on_movement_and_coughing
+  - anorexia_and_vomiting
+  - subjective_fever
+differentials:
+  - dx: "Acute appendicitis"
+    likelihood: high
+    why: "Classic central-to-RIF migration, anorexia, nausea, fever, pain on movement"
+  - dx: "Testicular torsion"
+    likelihood: medium
+    why: "Must actively exclude in a young man with lower abdominal pain - ask about testicular pain"
+  - dx: "Gastroenteritis / mesenteric adenitis"
+    likelihood: low
+    why: "His own theory, but lack of diarrhoea and the migration pattern fit appendicitis better"
+  - dx: "Urinary tract infection"
+    likelihood: low
+    why: "Screen for it, but no dysuria or urinary frequency"
+hidden_agenda: "He is downplaying how severe the pain is and how off his food he is, because he's casual and can't afford to be admitted or take time off work. He'll give a fuller picture if the student is reassuring and asks directly about appetite, fevers and how bad the pain really gets."
+australian:
+  setting: ed
+  bulk_billed: false
+  pbs_relevant: false
+  notes: "Public ED in outer-northern Adelaide; patient is a casual apprentice worried about lost income."
+rubric: standard_history_v1

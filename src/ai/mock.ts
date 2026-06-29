@@ -62,7 +62,7 @@ function buildPatientReply(input: PatientPromptInput, msg: string): string {
   if (has("medical history", "past medical", "any conditions", "diagnosed", "health problems", "any illness", "ongoing"))
     return input.clinical.pmhx?.length ? `I've got ${joinNicely(input.clinical.pmhx)}.` : "No, I've been pretty healthy up till now.";
 
-  if (has("medication", "tablets", "pills", "any drugs", "taking anything", "medicine", "puffer"))
+  if (has("medication", "tablets", "pills", "any drugs", "taking anything", "medicine", "puffer", "inhaler", "preventer", "reliever"))
     return input.clinical.drugs?.length
       ? `I take ${joinNicely(input.clinical.drugs.map((d) => `${d.name}${d.dose ? ` ${d.dose}` : ""}`))}.`
       : "No, I don't take anything regular.";
