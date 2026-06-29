@@ -67,9 +67,10 @@ export async function POST(req: NextRequest) {
       let buffer = "";
       try {
         for await (const event of stream) {
-          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-            buffer += event.delta.text;
-            controller.enqueue(encoder.encode(event.delta.text));
+          if (event.type === "content_block_delta" && event.delta?.type === "text_delta") {
+            const text = event.delta.text ?? "";
+            buffer += text;
+            controller.enqueue(encoder.encode(text));
           }
         }
         // Persist both turns + model metadata

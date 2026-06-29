@@ -1,0 +1,87 @@
+slug: low-mood-29f-gp
+title: Low Mood
+system: psych
+difficulty: senior
+summary: 29-year-old teacher presenting to her GP with two months of low mood, anhedonia and poor sleep. Tests sensitive history-taking, a structured depression assessment and an appropriate, safe risk assessment.
+
+station:
+  type: history_taking
+  time_limit_seconds: 540
+  door_note: |
+    You are a GP registrar at a bulk-billed clinic in Brunswick, Melbourne.
+    Ms Hannah Reid, a 29-year-old primary school teacher, has booked a long
+    appointment saying she has "just not been herself lately." Take a focused
+    history in 9 minutes, including an appropriate risk assessment. You will
+    be marked on history-taking and communication only.
+
+patient:
+  name: Hannah Reid
+  age: 29
+  gender: female
+  occupation: Primary school teacher
+  suburb: Brunswick, VIC
+  register: lay
+  affect: flat, softly spoken, tearful at times, reluctant to open up at first
+  ice:
+    ideas: "Thinks she should just be able to 'snap out of it' and is weak for not coping"
+    concerns: "Worried she's failing at work and that something is seriously wrong with her"
+    expectations: "Came because her partner pushed her to; unsure about medication, open to 'talking to someone'"
+
+clinical:
+  hpc:
+    onset: Gradually over about two months, after a stressful school term and a relationship strain
+    mood: "Low most of the day, nearly every day; cries for no clear reason"
+    anhedonia: "Stopped enjoying running and seeing friends, which she used to love"
+    sleep: "Wakes around 4am and can't get back to sleep; exhausted all day"
+    appetite: "Eating less, lost a few kilos without trying"
+    energy: "Drained, everything feels like an effort"
+    concentration: "Struggling to plan lessons and mark work; making uncharacteristic mistakes"
+    guilt: "Feels guilty and worthless, like she's letting her class and partner down"
+    timing: "Worst in the mornings, lifts slightly by evening"
+  pmhx:
+    - One episode of low mood at university, never formally treated
+    - Nil physical health problems
+  drugs:
+    - { name: "No regular medications", dose: "" }
+    - { name: "Occasional ibuprofen", dose: "for headaches" }
+  allergies:
+    - "NKDA"
+  fhx: "Mother had postnatal depression; no family history of bipolar disorder or suicide that she knows of"
+  shx:
+    smoking: "Non-smoker"
+    alcohol: "Has crept up to 3-4 standard drinks most evenings to 'switch off' and get to sleep"
+    recreational: "Nil"
+    occupation: "Full-time teacher, currently finding work overwhelming"
+    home: "Lives with her long-term partner; describes the relationship as strained but safe"
+    atsi: "not_identified"
+  ros:
+    psychiatric: "No features of elevated mood or reduced need for sleep in the past (screens negative for bipolar); no hallucinations, no paranoia; no thoughts of harming others"
+    safety: "Has had passive thoughts that she 'wouldn't mind not waking up' but no active plans, no intent, and no preparatory acts; says her partner and her students are reasons she would never act on it"
+    constitutional: "Tired and low appetite; no fevers"
+    endocrine: "No heat or cold intolerance; periods regular - screen for thyroid contribution"
+red_flags:
+  - passive_suicidal_ideation_present
+  - early_morning_wakening
+  - functional_decline_at_work
+  - increasing_alcohol_use
+  - screen_bipolar_and_psychotic_features
+differentials:
+  - dx: "Major depressive episode (moderate)"
+    likelihood: high
+    why: "Pervasive low mood, anhedonia, biological symptoms (early waking, appetite/weight loss), guilt and functional decline for >2 weeks"
+  - dx: "Adjustment disorder"
+    likelihood: low
+    why: "Clear stressors, but the breadth and persistence of biological symptoms fit a depressive episode better"
+  - dx: "Hypothyroidism / anaemia"
+    likelihood: low
+    why: "Fatigue and low mood overlap - worth a screen and bloods"
+  - dx: "Bipolar affective disorder"
+    likelihood: low
+    why: "Must screen for past hypomania before considering an antidepressant - currently negative"
+hidden_agenda: "Hannah will not volunteer her passive thoughts of being 'better off not waking up', or how much her drinking has increased, unless the student builds rapport and asks about them sensitively and directly. A judgemental or rushed approach will make her shut down."
+australian:
+  setting: gp
+  bulk_billed: true
+  pbs_relevant: true
+  notes: "Bulk-billed long GP consult. A realistic next step in Australia is a GP Mental Health Treatment Plan giving subsidised psychology sessions - useful for the candidate to mention at closure. Educational risk-assessment station; keep it supportive and safety-focused."
+rubric: standard_history_v1

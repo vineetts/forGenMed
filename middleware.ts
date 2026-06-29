@@ -1,4 +1,7 @@
+import { NextResponse } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+
+const DEMO = process.env.DEMO_MODE === "true";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -8,9 +11,12 @@ const isPublicRoute = createRouteMatcher([
   "/api/webhooks/(.*)",
 ]);
 
-export default clerkMiddleware(async (auth, req) => {
-  if (!isPublicRoute(req)) await auth.protect();
-});
+// In demo mode we skip Clerk entirely (no keys, stub user). Otherwise enforce auth.
+export default DEMO
+  ? () => NextResponse.next()
+  : clerkMiddleware(async (auth, req) => {
+      if (!isPublicRoute(req)) await auth.protect();
+    });
 
 export const config = {
   matcher: [

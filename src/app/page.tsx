@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { Stethoscope, MessageSquare, Target, Sparkles } from "lucide-react";
+import { LandingAuthControls } from "@/components/auth-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -14,23 +14,7 @@ export default function LandingPage() {
             forGenMed
           </Link>
           <nav className="flex items-center gap-4">
-            <SignedOut>
-              <SignInButton mode="modal">
-                <button className="text-sm font-medium hover:text-primary">Sign in</button>
-              </SignInButton>
-              <Link
-                href="/sign-up"
-                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-              >
-                Start practising
-              </Link>
-            </SignedOut>
-            <SignedIn>
-              <Link href="/dashboard" className="text-sm font-medium hover:text-primary">
-                Dashboard
-              </Link>
-              <UserButton afterSignOutUrl="/" />
-            </SignedIn>
+            <LandingAuthControls />
           </nav>
         </div>
       </header>

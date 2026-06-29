@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { UserButton } from "@clerk/nextjs";
 import { Stethoscope, LayoutDashboard, BookOpen, History } from "lucide-react";
+import { AppAuthControls } from "@/components/auth-controls";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -23,7 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </NavLink>
           </nav>
           <div className="flex items-center gap-3">
-            <UserButton afterSignOutUrl="/" />
+            <AppAuthControls />
           </div>
         </div>
       </header>
