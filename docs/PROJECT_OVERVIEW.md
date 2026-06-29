@@ -228,6 +228,87 @@ examiner (`scoreAttempt`) → writes `scores` → redirect to the scorecard.
 
 ---
 
+## 6. Strategy & System-Design Playbook (elements to master)
+
+Higher-order topics beyond the build itself — the difference between "a working app" and a
+durable product/company. Extra markers here: 🔴 **critical (medical product)** · 🟠 **decide early**.
+
+### 6.1 Business strategy / model / development
+- **Regulatory positioning 🔴** — There is a bright line between *education* and a regulated
+  **Software as a Medical Device (SaMD)** under the **TGA**. forGenMed must stay firmly on the
+  "exam practice / education" side — never "diagnostic" or "clinical decision support."
+  Marketing wording, disclaimers, and feature scope all keep you on the safe side. Getting
+  this wrong is existential.
+- **Privacy & data protection 🔴** — Student data is sensitive under the **Privacy Act 1988 /
+  Australian Privacy Principles**, and transcripts go to a US AI provider. Needs: a real
+  Privacy Policy, data-residency awareness (Neon/Anthropic), **no real patient PII to the
+  LLM**, and Anthropic's **zero-retention / no-training** settings. Schools will ask before buying.
+- **The data flywheel = the real moat** — Code is copyable; the **curated case library +
+  anonymised interaction data** is not. Attempts reveal what students miss, which cases
+  discriminate, and where the examiner is inconsistent → better content/rubrics → better
+  product → more users. Already capturing transcripts/scores; design to exploit them.
+- **Metrics & a North Star** — e.g. *stations completed per active student per week*. Track
+  **activation** (first station finished), **retention** (D7/D30 and *cohort retention around
+  exam season*), **free→paid conversion**, **NPS**. Usage is spiky (exam cycles); annual + B2B smooth it.
+- **Pricing & monetization depth** — willingness-to-pay (price-sensitive students who spend
+  big near exams), anchoring vs Geeky Medics/AMBOSS, freemium-gating design, and a **B2B
+  land-and-expand** motion (one clinical school → whole faculty).
+- **Distribution & trust** — med ed is trust-driven: a **clinical advisory board**, KOL
+  endorsements, and **AMSA / university med-society** partnerships beat ads. Trust *is* the GTM.
+
+### 6.2 Tech strategy
+- **LLMOps — treat AI quality as engineering 🔴** — Prompts silently regress. Need a **golden
+  eval set** (known transcripts → expected score bands), **automated evals** on prompt/model
+  changes, **prompt + model versioning** (already hashed per attempt), and **regression gates**.
+  The "examiner consistency" risk is really an LLMOps problem.
+- **AI cost governance** — per-user **rate limits**, **spend caps**, **model routing**
+  (Haiku/Sonnet by tier), **prompt caching** (built), **abuse detection**. The public-demo +
+  real-AI + no-auth cost exposure is one instance of this discipline.
+- **Multi-provider AI / vendor risk** — single-vendor on Anthropic today (fine); keep the
+  provider seam thin (done) to add OpenAI/Google as fallback or price arbitrage. Same logic for
+  Clerk/Neon/Vercel — each a swappable seam.
+- **Security posture** — secrets management, **PII minimisation to the LLM**, authn/authz
+  hardening, input validation (prompt-injection guard exists), abuse/cost controls. Ongoing, not one-off.
+
+### 6.3 System design
+- **Name your NFRs** — latency (streaming UX), availability, scalability, security, cost,
+  observability, and two that get forgotten: **accessibility (WCAG 2.2 AA)** and **mobile-first**
+  (students live on phones; an ed product has an accessibility obligation).
+- **Reliability patterns** — **idempotency** (don't double-charge an AI retry), retries with
+  backoff, **graceful degradation** (AI down → mock fallback seam exists), timeouts. Consider
+  making **examiner scoring asynchronous** (job/queue) so a slow Claude call can't fail "end station."
+- **Multi-tenancy — decide early 🟠** — when a *school* buys you need cohort isolation, per-school
+  rubrics, admin dashboards, data separation. Choose the model now (shared-schema `tenant_id`
+  vs schema-per-tenant) even before building it; it's costly to retrofit.
+- **Migration & release safety** — forward-only, **zero-downtime migrations**, **feature flags**
+  (ship dark, enable per cohort), rollback. Note the trade-off: `vercel.json` auto-migrate means
+  a bad migration blocks deploys.
+- **Testing pyramid + load testing** — unit → integration → e2e (Playwright) → **AI evals** (the
+  new layer) → occasional **load tests** before a big exam-week cohort.
+
+### 6.4 Architecture design
+- **Modular monolith is correct** — extract a service only when a part has a different scaling
+  profile or team boundary (e.g. a heavy analytics/eval pipeline). Premature microservices kill solo projects.
+- **Bounded contexts (DDD-lite)** — keep clean seams even in one app: *Content* (cases/rubrics),
+  *Simulation* (patient/examiner AI), *Assessment* (attempts/scores), *Identity* (auth/tenancy),
+  *Analytics*. Mostly there; naming it keeps it clean as it grows.
+- **Event-driven analytics** — emit events (`station_started`, `criterion_missed`) into an
+  append-only log → powers the data flywheel and per-uni insights without bloating the transactional schema.
+- **Content & rubric versioning + reproducibility** — already hash prompts/models per attempt;
+  extend to **versioned rubrics/cases** so a score is always reproducible and rubric changes are
+  A/B-able. Both a quality and a trust feature ("here's exactly how you were marked").
+- **12-Factor / config discipline** — config in env (✅), stateless processes (✅), logs as
+  streams, dev/prod parity (env-gated modes are a strength). A good checklist as you scale.
+
+### 6.5 What to internalise first (ranked)
+1. **Regulatory + privacy** — medical = different rules. 🔴
+2. **LLMOps / evals** — your product quality *is* AI quality. 🔴
+3. **The data flywheel** — your only durable moat.
+4. **Multi-tenancy decision** — cheap now, costly later. 🟠
+5. **Metrics + retention** — run it like a business, not a project.
+
+---
+
 *Built incrementally with Claude Code. Business-model figures marked 💡 are proposals for
 discussion, not finalised decisions. Architecture and "Made" decisions reflect what is in the
 codebase today.*
