@@ -107,6 +107,44 @@ sharply with prompt caching, Haiku for the patient, and BYO-key users.
 - **Mock mode:** scripted patient (keyword-matched from the case's clinical facts) + a
   rubric-shaped canned score, so demos and the free tier work with **no key**.
 
+### 2.4 Why Vercel + Neon (the two hosting bets)
+
+**Why Vercel (hosting/compute)**
+- **Next.js is made by Vercel** → first-class, zero-config support for the exact features this
+  app leans on: streaming responses, Server Actions, RSC, image optimisation, edge/serverless.
+- **Git-push-to-deploy + automatic preview deployments per PR** → fast iteration and easy
+  sharing (every PR gets its own URL). This is what made the demo deploy turnkey.
+- **No ops** — serverless scaling, built-in CDN, env-var management, and analytics with zero
+  infrastructure to run. Generous free/hobby tier for an early product.
+- *Alternatives considered:* Netlify (similar, less Next-native); Cloudflare Pages/Workers
+  (cheaper at scale but more friction with Next 15 server features); a VPS/Docker (more control,
+  more ops — rejected for solo speed); Railway/Render (fine, but no Next-native edge).
+- *Trade-off / lock-in:* some Vercel niceties are platform-specific, but **Next.js itself is
+  open-source and portable**, so the app can move to another host if economics change.
+
+**Why Neon (database)**
+- **Serverless Postgres that scales to zero** — pay-per-use and instant provisioning suit an
+  early, spiky-usage product (med-ed traffic spikes around exams).
+- **Database branching** — a branch (with isolated data) per PR/preview makes schema changes and
+  preview environments safe; pairs naturally with Vercel's preview deploys.
+- **Serverless HTTP driver** — designed for serverless/edge functions, avoiding the
+  connection-pool exhaustion that classic Postgres hits behind lambdas (the reason `src/lib/db.ts`
+  routes Neon URLs to the HTTP driver).
+- **Standard Postgres, not a proprietary engine** — full `jsonb`/enum support (which the schema
+  relies on) and **no lock-in**: portable to RDS, Cloud SQL, Supabase, or self-hosted Postgres.
+- **One-click Vercel integration** and a generous free tier.
+- *Alternatives considered:* Supabase (excellent, but bundles auth/storage we don't need since
+  Clerk handles auth; Neon's branching + serverless driver fit better); PlanetScale (MySQL, and
+  we want Postgres features); Vercel Postgres (literally Neon underneath); RDS/Cloud SQL (more
+  ops, no scale-to-zero); Turso/SQLite (weaker for concurrent relational writes).
+- *Trade-off:* serverless cold starts (mitigated by the HTTP driver) and the HTTP driver can't
+  reach a plain local Postgres — handled by the `node-postgres` branch in `db.ts` for local/demo.
+
+**Why they pair well:** both are serverless, scale-to-zero, free-tier-generous, and integrate in
+one click; together they give a **single low-cost bill, preview environments per PR, and no
+servers to manage** — ideal for a solo-to-small-team MVP — while staying on open standards
+(Next.js + Postgres) so neither is a one-way door.
+
 ---
 
 ## 3. Architecture
