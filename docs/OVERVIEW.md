@@ -175,4 +175,3 @@ anything up a tier is a deliberate decision, never a drift.
 4. Recruit 5–10 UWA final-years; set the Clerk allowlist.
 5. Identify/cultivate the UWA champion (the source of the rubrics is a likely thread).
 6. Watch the student fairness-feedback signal as the examiner-trust pulse.
-```

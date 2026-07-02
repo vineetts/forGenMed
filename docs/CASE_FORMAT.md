@@ -257,4 +257,3 @@ model_answer:
   reads and edits. Saves scarce expert time and keeps the clinician as the quality gate.
   **Strategic note:** this doubles as the pilot for Type-B generation (§5) — each drafted
   model answer calibrates what good AI case-generation looks like before it's scaled.
-```

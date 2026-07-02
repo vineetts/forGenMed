@@ -1,10 +1,12 @@
 # forGenMed — Project Guide for Claude
 
-AI-powered OSCE **history-taking** practice for Australian medical students: talk to an
-AI simulated patient, get an examiner-grade scorecard. Full reference in
-[`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md); plans in
-[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) and
-[`docs/PROJECT_PLANS.md`](docs/PROJECT_PLANS.md).
+AI-in-the-loop OSCE practice for **UWA medical students**: talk to an AI simulated
+patient, get scored by an AI examiner against the **exact UWA rubric**.
+
+## Doc reading order
+OVERVIEW.md (direction, authoritative) → REQUIREMENTS.md (what, phase-tagged) →
+ROADMAP.md (how/when) → DESIGN.md (hard-part tech design) → CASE_FORMAT.md (case schema).
+HISTORY.md is a frozen log. Build ONLY 🟢 MVP scope (OVERVIEW §7).
 
 ## Git workflow — IMPORTANT, follow exactly
 - **`main` is protected and stable. NEVER commit directly to `main`.**
