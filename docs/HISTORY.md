@@ -1,3 +1,21 @@
+<!--
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  FROZEN HISTORICAL LOG — do not add new forward-looking decisions here │
+  │  This file records WHAT GOT BUILT, WHEN (delivery log).                │
+  │  For direction, see OVERVIEW.md. For build scope, see ROADMAP.md.      │
+  │  New decisions go in OVERVIEW.md, not here.                            │
+  │  (Renamed from PROJECT_PLANS.md — content preserved below.)            │
+  └─────────────────────────────────────────────────────────────────────┘
+-->
+
+# forGenMed — Delivery History (Frozen)
+
+> **This is a frozen record of delivered work (Plans 1–5).** It is kept for provenance only.
+> Current direction lives in [`OVERVIEW.md`](./OVERVIEW.md); current build scope in
+> [`ROADMAP.md`](./ROADMAP.md). Do not append new plans here.
+
+---
+
 # forGenMed — Plans (Complete)
 
 A single source for **every plan from the build** — the chronological log of all five
