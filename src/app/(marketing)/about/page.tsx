@@ -9,30 +9,30 @@ export default function AboutPage() {
         ← Back home
       </Link>
       <h1 className="text-4xl font-bold mt-4 mb-6">About forGenMed</h1>
-      <div className="prose prose-slate max-w-none">
-        <p className="text-lg text-muted-foreground">
-          forGenMed exists because Australian medical students don't get enough
-          repeatable OSCE practice. Hospital sessions are limited, peer practice
-          is hit-or-miss, and most international OSCE prep platforms miss the
-          local context — Medicare, PBS, ED vs ER, cultural safety.
+      <div className="space-y-4 text-muted-foreground leading-relaxed">
+        <p>
+          UWA final-year students prepare for high-stakes OSCEs with a handful of static PDFs,
+          scarce peer role-play, and expensive weekend courses. There&apos;s no affordable way to
+          <em> rehearse the actual conversation</em> and get examiner-grade feedback. forGenMed
+          fills that gap.
         </p>
-        <h2>What we believe</h2>
-        <ul>
-          <li><strong>Practice should be available 24/7.</strong> A good week of clinic shouldn't be the only chance to practise a thyroid history.</li>
-          <li><strong>Feedback beats grading.</strong> A score is useless without "here's the specific moment you missed the red flag, and here's how to ask differently next time."</li>
-          <li><strong>Patients are people, not symptom lists.</strong> Our simulated patients have ICE, hidden agendas, and personalities. Just like the real exam.</li>
-          <li><strong>Australian context matters.</strong> If you can't reflexively say "Karvea" or ask about Aboriginality respectfully, you'll wobble on exam day.</li>
-        </ul>
-        <h2>How it works</h2>
-        <ol>
-          <li>Pick a case from the library.</li>
-          <li>Read the door note, then start the timer.</li>
-          <li>Take a history from the AI patient — they only volunteer information when asked properly.</li>
-          <li>End the station. The AI examiner marks your transcript against a real Australian history-taking rubric and gives you 3–5 specific coaching tips.</li>
-          <li>Track your weak areas across systems on your dashboard.</li>
+        <h2 className="text-xl font-semibold text-foreground">How a station works</h2>
+        <ol className="list-decimal list-inside space-y-2">
+          <li>Read the candidate instructions — exactly as they&apos;d appear on the door.</li>
+          <li>Take a history from the AI patient. They volunteer what a real patient would; the rest you have to ask for. They will never name the diagnosis.</li>
+          <li>Finish (or run out of time — your transcript is safe either way).</li>
+          <li>An AI examiner marks your transcript against the station&apos;s <strong className="text-foreground">exact UWA rubric</strong>: each criterion on the 7-point scale with cited evidence, an independent section-overall judgement, an empathy mark, and a 0–6 global score.</li>
+          <li>Study the debrief: what you missed, the model answer, and the few changes that matter most. Then tell us if the marking felt fair — that signal tunes the examiner.</li>
         </ol>
-        <p className="text-sm text-muted-foreground mt-8 border-t pt-4">
-          For educational practice only — not medical advice. Built by clinicians and students for clinicians and students.
+        <h2 className="text-xl font-semibold text-foreground">What it is (and isn&apos;t)</h2>
+        <p>
+          forGenMed is an educational exam-practice tool. It is not a medical device, not
+          diagnostic software and never a substitute for clinical training. Cases are authored
+          teaching scenarios; verify clinical content against current guidelines.
+        </p>
+        <p className="text-sm border-t pt-4">
+          Currently in closed beta with UWA final-year students. Marking runs on the history
+          phase today; examination, investigation and management phases follow.
         </p>
       </div>
     </div>

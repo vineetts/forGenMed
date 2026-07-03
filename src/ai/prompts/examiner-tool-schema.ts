@@ -1,52 +1,109 @@
 import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
+import { SCALE_LABELS, type CaseRubric } from "../../../drizzle/schema";
 import { zodToJsonSchema } from "./zod-to-json";
 
-export const HitMissEnum = z.enum(["hit", "partial", "miss"]);
+/* ============================================================================
+ * DESIGN 2 — the `submit_score` tool contract, exactly.
+ * Three INDEPENDENT levels: per-criterion marks, per-section holistic marks,
+ * and a global impression. Divergence between them is signal, not error.
+ * ========================================================================== */
 
-export const CriterionVerdict = z.object({
-  criterionId: z.string(),
-  verdict: HitMissEnum,
-  evidence: z.string().optional().describe("Verbatim quote from the student's utterance if hit/partial."),
-  turnNumber: z.number().int().optional().describe("Turn number in the transcript where this was demonstrated."),
-});
+const MarkSchema = z.enum(SCALE_LABELS);
 
-export const SectionVerdict = z.object({
-  sectionId: z.string(),
-  scoredPoints: z.number().min(0),
-  maxPoints: z.number().min(0),
-  comments: z.string().describe("1–2 sentence summary of how the student performed on this section."),
-  criteria: z.array(CriterionVerdict),
-});
-
-export const CommunicationSchema = z.object({
-  openQuestions: z.number().min(0).max(5).describe("0–5: appropriate use of open questions early in interview."),
-  empathy: z.number().min(0).max(5).describe("0–5: empathy demonstrated; cue pickup."),
-  signposting: z.number().min(0).max(5).describe("0–5: signposted transitions between sections."),
-  jargon: z.number().min(0).max(5).describe("0–5: avoided unexplained medical jargon (5 = no unexplained jargon)."),
-  structure: z.number().min(0).max(5).describe("0–5: logical, organised flow."),
-  notes: z.string().describe("Brief overall communication summary."),
-});
-
-export const ScoreSubmissionSchema = z.object({
-  overallPercent: z.number().min(0).max(100),
-  globalRating: z.enum(["clear_fail", "borderline", "pass", "good", "excellent"]),
-  sectionScores: z.array(SectionVerdict),
-  communication: CommunicationSchema,
-  differentialsConsidered: z.array(z.string()).describe("Differentials the student explicitly explored. Empty array if none."),
-  coachingTips: z
+export const CriterionVerdictSchema = z.object({
+  id: z.string().describe("The rubric criterion id, e.g. '1.1'. Every active criterion must appear exactly once."),
+  mark: MarkSchema.describe("One of the 7 UWA labels."),
+  evidence_turns: z
+    .array(z.number().int().positive())
+    .describe("Transcript turn numbers where this criterion was demonstrated. Empty ONLY when the item was entirely absent."),
+  missed: z
     .array(z.string())
-    .min(3)
-    .max(5)
-    .describe("3–5 specific, actionable coaching tips based on this attempt. Reference what they actually said or didn't say."),
-  examinerSummary: z.string().describe("2–3 sentence holistic summary written for the student."),
+    .describe("Specific things the student did not cover for this criterion (from the cues/ground truth). Empty if nothing material was missed."),
+  comment: z.string().describe("One or two sentences on how the student performed on this criterion."),
 });
 
-export type ScoreSubmission = z.infer<typeof ScoreSubmissionSchema>;
+export const SectionVerdictSchema = z.object({
+  code: z.string().describe("The rubric section code, e.g. 'Hx'."),
+  criteria: z.array(CriterionVerdictSchema).min(1),
+  section_overall: z.object({
+    mark: MarkSchema.describe("Your INDEPENDENT holistic judgement of the whole section against its anchors — NOT an average of the criteria."),
+    rationale: z.string(),
+  }),
+});
+
+export const SubmitScoreSchema = z.object({
+  sections: z.array(SectionVerdictSchema).min(1),
+  empathy: z.object({
+    mark: MarkSchema,
+    rationale: z.string().describe("Inferred from the transcript's tone and patient-centredness."),
+  }),
+  global: z.object({
+    score: z.number().int().min(0).max(6).describe("0–6 integer, NO half marks — your independent overall impression, not a computed average."),
+    rationale: z.string(),
+  }),
+  top_coaching: z
+    .array(z.string())
+    .min(2)
+    .max(3)
+    .describe("The 2–3 highest-value improvements, specific to what this student actually did or omitted."),
+});
+
+export type SubmitScore = z.infer<typeof SubmitScoreSchema>;
 
 export const submitScoreTool: Anthropic.Tool = {
   name: "submit_score",
   description:
-    "Submit the OSCE examiner score for this attempt. Provide section-by-section verdicts citing verbatim student utterances and turn numbers where criteria were met.",
-  input_schema: zodToJsonSchema(ScoreSubmissionSchema) as Anthropic.Tool.InputSchema,
+    "Submit the OSCE examiner assessment: per-criterion marks with transcript-turn evidence, an independent holistic mark per section, an inferred empathy mark, an independent 0–6 global score, and 2–3 coaching points.",
+  input_schema: zodToJsonSchema(SubmitScoreSchema) as Anthropic.Tool.InputSchema,
 };
+
+/* ---- Post-parse semantic validation (IFR-EXAM-04) ---- */
+
+export type SemanticIssue = string;
+
+export function validateScoreSemantics(
+  score: SubmitScore,
+  rubric: CaseRubric,
+  ranPhases: string[],
+  validTurnNos: Set<number>
+): SemanticIssue[] {
+  const issues: SemanticIssue[] = [];
+  const ran = new Set(ranPhases);
+  const activeDefs = rubric.sections.filter((s) => ran.has(s.code));
+
+  const expectedCodes = new Set(activeDefs.map((s) => s.code));
+  const gotCodes = new Set(score.sections.map((s) => s.code));
+  for (const code of expectedCodes) {
+    if (!gotCodes.has(code)) issues.push(`missing section "${code}" (its phase ran and must be scored)`);
+  }
+  for (const code of gotCodes) {
+    if (!expectedCodes.has(code)) issues.push(`section "${code}" was scored but its phase did not run`);
+  }
+
+  for (const def of activeDefs) {
+    const scored = score.sections.find((s) => s.code === def.code);
+    if (!scored) continue;
+    const expectedIds = def.criteria.map((c) => c.id);
+    const gotIds = scored.criteria.map((c) => c.id);
+    for (const id of expectedIds) {
+      if (!gotIds.includes(id)) issues.push(`section ${def.code}: criterion ${id} not marked`);
+    }
+    for (const id of gotIds) {
+      if (!expectedIds.includes(id)) issues.push(`section ${def.code}: unknown criterion id ${id}`);
+    }
+    for (const c of scored.criteria) {
+      for (const t of c.evidence_turns) {
+        if (!validTurnNos.has(t)) {
+          issues.push(`criterion ${c.id}: evidence turn ${t} does not exist in the transcript`);
+        }
+      }
+    }
+  }
+
+  if (rubric.global.half_marks === false && !Number.isInteger(score.global.score)) {
+    issues.push(`global score must be a whole number (no half marks)`);
+  }
+
+  return issues;
+}

@@ -1,154 +1,139 @@
 import "dotenv/config";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { eq } from "drizzle-orm";
-import { db, cases, rubrics, stations, type ClinicalFacts } from "../src/lib/db";
-import { CaseYamlSchema, type CaseYaml } from "../content/cases/_schema";
-import { ALL_DEFAULT_RUBRICS } from "../src/lib/rubrics";
+import { db, cases } from "../src/lib/db";
+import { CaseFileSchema, lintCase, type CaseFile } from "../content/cases/_schema";
+
+/* ============================================================================
+ * Seed: content/cases/<id>/case.yaml → cases table.
+ *  - FAIL LOUDLY on any structural problem (IFR-LOAD-02): non-zero exit,
+ *    naming the file and the Zod issue path. A broken case never half-seeds.
+ *  - Idempotent by (id, content hash) (IFR-LOAD-06): unchanged → skip,
+ *    changed → update, never duplicates.
+ *  - Referenced images must exist in the case directory (IFR-LOAD-05 / AQ1).
+ * ========================================================================== */
 
 const CASES_DIR = join(process.cwd(), "content", "cases");
 
-async function seedRubrics() {
-  for (const r of ALL_DEFAULT_RUBRICS) {
-    const existing = await db.select().from(rubrics).where(eq(rubrics.name, r.name));
-    if (existing.length > 0) {
-      console.log(`✓ rubric exists: ${r.name}`);
-      continue;
+async function findCaseFiles(): Promise<{ dir: string; path: string }[]> {
+  const entries = await readdir(CASES_DIR, { withFileTypes: true });
+  const out: { dir: string; path: string }[] = [];
+  for (const e of entries) {
+    if (!e.isDirectory()) continue;
+    const p = join(CASES_DIR, e.name, "case.yaml");
+    if (existsSync(p)) out.push({ dir: join(CASES_DIR, e.name), path: p });
+  }
+  return out;
+}
+
+function validateOrDie(raw: string, path: string): CaseFile {
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(raw);
+  } catch (err) {
+    console.error(`✗ ${path}: YAML parse error — ${(err as Error).message}`);
+    process.exit(1);
+  }
+  const result = CaseFileSchema.safeParse(parsed);
+  if (!result.success) {
+    console.error(`✗ ${path}: schema validation failed`);
+    for (const issue of result.error.issues) {
+      console.error(`    at ${issue.path.join(".") || "(root)"}: ${issue.message}`);
     }
-    await db.insert(rubrics).values(r);
-    console.log(`+ inserted rubric: ${r.name}`);
+    process.exit(1);
+  }
+  return result.data;
+}
+
+async function checkImages(c: CaseFile, dir: string, path: string) {
+  const refs: string[] = [];
+  for (const card of Object.values(c.progression_cards ?? {})) {
+    if (card.image) refs.push(card.image);
+  }
+  for (const ref of refs) {
+    const p = join(dir, ref);
+    try {
+      await stat(p);
+    } catch {
+      console.error(`✗ ${path}: referenced image not found: ${ref} (expected at ${p})`);
+      process.exit(1);
+    }
   }
 }
 
-async function defaultRubricId(stationType: "history_taking"): Promise<string> {
-  const rows = await db
-    .select()
-    .from(rubrics)
-    .where(eq(rubrics.stationType, stationType));
-  const def = rows.find((r) => r.isDefault) ?? rows[0];
-  if (!def) throw new Error(`No rubric found for ${stationType}`);
-  return def.id;
-}
+async function seedCase(c: CaseFile, hash: string): Promise<"inserted" | "updated" | "unchanged"> {
+  const existing = await db.select({ id: cases.id, contentHash: cases.contentHash })
+    .from(cases).where(eq(cases.id, c.id));
 
-function normalizeHpc(c: CaseYaml["clinical"]): ClinicalFacts {
-  return {
-    hpc: c.hpc as Record<string, string | string[]> | undefined,
-    pmhx: c.pmhx,
-    drugs: c.drugs,
-    allergies: c.allergies,
-    fhx: c.fhx,
-    shx: c.shx,
-    ros: c.ros,
+  const row = {
+    title: c.title,
+    specialty: c.specialty,
+    difficulty: c.difficulty,
+    timeLimitMin: c.time_limit_min,
+    setting: c.setting,
+    interaction: c.interaction,
+    stationPhases: c.station_phases,
+    candidateInstructions: c.candidate_instructions,
+    patientScript: c.patient,
+    examinerScript: c.examiner,
+    progressionCards: c.progression_cards ?? null,
+    rubric: c.rubric,
+    modelAnswer: c.model_answer ?? null,
+    disclaimer: c.disclaimer,
+    provenance: c.provenance,
+    contentHash: hash,
   };
-}
 
-async function seedCase(filename: string) {
-  const path = join(CASES_DIR, filename);
-  const raw = await readFile(path, "utf-8");
-  const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
-  const parsed = CaseYamlSchema.parse(parseYaml(raw));
-
-  const rubricId = await defaultRubricId(parsed.station.type);
-
-  const existing = await db.select().from(cases).where(eq(cases.slug, parsed.slug));
-  let caseId: string;
-
-  if (existing.length) {
-    caseId = existing[0].id;
-    if (existing[0].sourceYamlHash === hash) {
-      console.log(`= no change: ${parsed.slug}`);
-      return;
-    }
-    await db
-      .update(cases)
-      .set({
-        title: parsed.title,
-        system: parsed.system,
-        difficulty: parsed.difficulty,
-        summary: parsed.summary,
-        patientProfile: parsed.patient,
-        clinicalFacts: normalizeHpc(parsed.clinical),
-        redFlags: parsed.red_flags ?? [],
-        differentials: parsed.differentials ?? [],
-        hiddenAgenda: parsed.hidden_agenda,
-        australianContext: parsed.australian
-          ? {
-              setting: parsed.australian.setting,
-              bulkBilled: parsed.australian.bulk_billed,
-              pbsRelevant: parsed.australian.pbs_relevant,
-              notes: parsed.australian.notes,
-            }
-          : null,
-        sourceYamlHash: hash,
-        status: "published",
-        updatedAt: new Date(),
-      })
-      .where(eq(cases.id, caseId));
-    console.log(`~ updated: ${parsed.slug}`);
-  } else {
-    const inserted = await db
-      .insert(cases)
-      .values({
-        slug: parsed.slug,
-        title: parsed.title,
-        system: parsed.system,
-        difficulty: parsed.difficulty,
-        summary: parsed.summary,
-        patientProfile: parsed.patient,
-        clinicalFacts: normalizeHpc(parsed.clinical),
-        redFlags: parsed.red_flags ?? [],
-        differentials: parsed.differentials ?? [],
-        hiddenAgenda: parsed.hidden_agenda,
-        australianContext: parsed.australian
-          ? {
-              setting: parsed.australian.setting,
-              bulkBilled: parsed.australian.bulk_billed,
-              pbsRelevant: parsed.australian.pbs_relevant,
-              notes: parsed.australian.notes,
-            }
-          : null,
-        sourceYamlHash: hash,
-        status: "published",
-      })
-      .returning({ id: cases.id });
-    caseId = inserted[0].id;
-    console.log(`+ inserted: ${parsed.slug}`);
+  if (existing.length === 0) {
+    await db.insert(cases).values({ id: c.id, ...row });
+    return "inserted";
   }
-
-  // ensure a station row exists for this case
-  const stationRows = await db.select().from(stations).where(eq(stations.caseId, caseId));
-  if (stationRows.length === 0) {
-    await db.insert(stations).values({
-      caseId,
-      stationType: parsed.station.type,
-      doorNote: parsed.station.door_note,
-      timeLimitSeconds: parsed.station.time_limit_seconds,
-      rubricId,
-    });
-    console.log(`  + station inserted`);
-  } else {
-    await db
-      .update(stations)
-      .set({
-        doorNote: parsed.station.door_note,
-        timeLimitSeconds: parsed.station.time_limit_seconds,
-        rubricId,
-      })
-      .where(eq(stations.id, stationRows[0].id));
-    console.log(`  ~ station updated`);
-  }
+  if (existing[0].contentHash === hash) return "unchanged";
+  await db.update(cases).set({ ...row, updatedAt: new Date() }).where(eq(cases.id, c.id));
+  return "updated";
 }
 
 async function main() {
   if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL not set — create a Neon DB and add it to .env");
+    console.error("✗ DATABASE_URL not set");
+    process.exit(1);
   }
-  await seedRubrics();
-  const files = (await readdir(CASES_DIR)).filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"));
-  for (const f of files) await seedCase(f);
-  console.log(`\nDone. Seeded ${files.length} case(s).`);
+
+  const files = await findCaseFiles();
+  if (files.length === 0) {
+    console.error(`✗ no case files found under ${CASES_DIR}/<id>/case.yaml`);
+    process.exit(1);
+  }
+
+  // Two-pass: validate EVERY file before writing ANY row, so one broken case
+  // blocks the whole seed instead of landing after valid ones (IFR-LOAD-02).
+  const validated: { c: CaseFile; hash: string }[] = [];
+  for (const { dir, path } of files) {
+    const raw = await readFile(path, "utf-8");
+    const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
+    const c = validateOrDie(raw, path);
+
+    const dirName = dir.split("/").pop();
+    if (dirName !== c.id) {
+      console.error(`✗ ${path}: directory name "${dirName}" must equal case id "${c.id}"`);
+      process.exit(1);
+    }
+    await checkImages(c, dir, path);
+    for (const w of lintCase(c)) console.warn(`⚠ ${c.id}: ${w}`);
+    validated.push({ c, hash });
+  }
+
+  for (const { c, hash } of validated) {
+    const outcome = await seedCase(c, hash);
+    console.log(`${outcome === "inserted" ? "+" : outcome === "updated" ? "~" : "="} ${c.id} (${outcome})`);
+  }
+
+  console.log(`\nDone. ${files.length} case(s) processed.`);
+  process.exit(0);
 }
 
 main().catch((err) => {

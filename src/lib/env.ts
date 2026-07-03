@@ -8,10 +8,13 @@ const optionalUrl = z.preprocess(emptyToUndefined, z.string().url().optional());
 const schema = z.object({
   DATABASE_URL: optionalUrl,
   ANTHROPIC_API_KEY: optionalString,
-  HELICONE_API_KEY: optionalString,
-  HELICONE_BASE_URL: z.string().url().default("https://anthropic.helicone.ai"),
-  PLATFORM_FREE_MODEL: z.string().default("claude-haiku-4-5"),
-  PLATFORM_PREMIUM_MODEL: z.string().default("claude-sonnet-4-6"),
+  // v1.0 cost discipline (NFR-COST-01): Haiku patient / Sonnet examiner, pinned
+  // via env — never tier-dependent. BYO-key/tier logic is parked (OVERVIEW §7 ⚪).
+  PATIENT_MODEL: z.string().default("claude-haiku-4-5"),
+  EXAMINER_MODEL: z.string().default("claude-sonnet-4-6"),
+  // Comma-separated alpha allowlist (FR-AUTH-02). Empty/unset = allow any
+  // signed-in user (pre-alpha convenience); set it before recruiting students.
+  ALLOWLIST_EMAILS: optionalString,
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
@@ -19,10 +22,16 @@ const schema = z.object({
 export const env = schema.parse({
   DATABASE_URL: process.env.DATABASE_URL,
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
-  HELICONE_API_KEY: process.env.HELICONE_API_KEY,
-  HELICONE_BASE_URL: process.env.HELICONE_BASE_URL,
-  PLATFORM_FREE_MODEL: process.env.PLATFORM_FREE_MODEL,
-  PLATFORM_PREMIUM_MODEL: process.env.PLATFORM_PREMIUM_MODEL,
+  PATIENT_MODEL: process.env.PATIENT_MODEL,
+  EXAMINER_MODEL: process.env.EXAMINER_MODEL,
+  ALLOWLIST_EMAILS: process.env.ALLOWLIST_EMAILS,
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   NODE_ENV: process.env.NODE_ENV,
 });
+
+export function allowlist(): string[] | null {
+  if (!env.ALLOWLIST_EMAILS) return null;
+  return env.ALLOWLIST_EMAILS.split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}

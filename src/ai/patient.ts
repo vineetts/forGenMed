@@ -1,44 +1,70 @@
-import { getAnthropic } from "../lib/anthropic";
+import { getAnthropic, resolvePatientModel } from "../lib/anthropic";
 import { buildPatientSystemPrompt, type PatientPromptInput } from "./prompts/patient-system";
 import { wrapStudentUtterance } from "./prompts/shared/safety";
 import { MOCK_AI, mockPatientStream, type PatientStreamEvent } from "./mock";
-import type { TranscriptTurn } from "../../drizzle/schema";
+import type { LlmUsage } from "../../drizzle/schema";
 
-export interface PatientStreamInput {
+export interface PatientTurnInput {
   caseInput: PatientPromptInput;
-  transcript: TranscriptTurn[];
+  /** Prior conversation, oldest first (patient opening line included). */
+  history: { role: "student" | "patient" | "system"; content: string }[];
   studentMessage: string;
-  model: string;
-  byoApiKey?: string | null;
 }
 
-export async function streamPatientResponse(
-  input: PatientStreamInput
-): Promise<{ stream: AsyncIterable<PatientStreamEvent>; promptHash: string }> {
-  // Demo / no-key mode: scripted patient drawn from the case ground truth.
-  if (MOCK_AI && !input.byoApiKey) {
-    return { stream: mockPatientStream(input.caseInput, input.studentMessage), promptHash: "mock" };
+export interface PatientStreamHandle {
+  stream: AsyncIterable<PatientStreamEvent>;
+  promptHash: string;
+  model: string;
+  /** Resolves once the stream ends; undefined in mock mode. */
+  usage: () => LlmUsage | undefined;
+}
+
+const MAX_PATIENT_TOKENS = 600; // INFR-COST-01 cap
+
+export async function streamPatientResponse(input: PatientTurnInput): Promise<PatientStreamHandle> {
+  if (MOCK_AI) {
+    return {
+      stream: mockPatientStream(input.caseInput.patient, input.studentMessage),
+      promptHash: "mock",
+      model: "mock-patient",
+      usage: () => undefined,
+    };
   }
 
-  const anthropic = getAnthropic({ byoApiKey: input.byoApiKey });
+  const anthropic = getAnthropic();
+  const model = resolvePatientModel();
   const { blocks, hash } = buildPatientSystemPrompt(input.caseInput);
 
-  const history = input.transcript.map((t) => ({
-    role: t.role === "student" ? ("user" as const) : ("assistant" as const),
-    content: t.role === "student" ? wrapStudentUtterance(t.content) : t.content,
-  }));
-
   const messages = [
-    ...history,
+    ...input.history
+      .filter((t) => t.role !== "system")
+      .map((t) => ({
+        role: t.role === "student" ? ("user" as const) : ("assistant" as const),
+        content: t.role === "student" ? wrapStudentUtterance(t.content) : t.content,
+      })),
     { role: "user" as const, content: wrapStudentUtterance(input.studentMessage) },
   ];
 
-  const stream = anthropic.messages.stream({
-    model: input.model,
-    max_tokens: 600,
+  let usage: LlmUsage | undefined;
+  const raw = anthropic.messages.stream({
+    model,
+    max_tokens: MAX_PATIENT_TOKENS,
     system: blocks,
     messages,
   });
 
-  return { stream: stream as unknown as AsyncIterable<PatientStreamEvent>, promptHash: hash };
+  // Capture usage from the final message once the stream completes.
+  raw
+    .finalMessage()
+    .then((m) => {
+      usage = m.usage as LlmUsage;
+    })
+    .catch(() => {});
+
+  return {
+    stream: raw as unknown as AsyncIterable<PatientStreamEvent>,
+    promptHash: hash,
+    model,
+    usage: () => usage,
+  };
 }
