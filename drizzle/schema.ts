@@ -5,72 +5,37 @@ import {
   timestamp,
   integer,
   jsonb,
-  boolean,
+  numeric,
   pgEnum,
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
+/* ============================================================================
+ * v1.0 schema — DESIGN.md §3 (data model), exactly.
+ * Rubric lives ON the case as JSONB (DESIGN 1). Transcript is a table of
+ * numbered turns so examiner citations (DESIGN 2) are stable. No tenant_id.
+ * ========================================================================== */
+
 /* ============ Enums ============ */
 
-export const universityEnum = pgEnum("university", [
-  "usyd",
-  "unimelb",
-  "monash",
-  "unsw",
-  "uq",
-  "uwa",
-  "adelaide",
-  "deakin",
-  "flinders",
-  "griffith",
-  "uon",
-  "uts",
-  "wsu",
-  "other",
+export const userRoleEnum = pgEnum("user_role", ["student", "admin"]);
+
+export const attemptStatusEnum = pgEnum("attempt_status", [
+  "active",
+  "scored",
+  "abandoned",
 ]);
 
-export const systemEnum = pgEnum("clinical_system", [
-  "cardio",
-  "resp",
-  "gi",
-  "neuro",
-  "msk",
-  "endo",
-  "renal",
-  "psych",
-  "paeds",
-  "obgyn",
-  "derm",
-  "ent",
-  "haem",
-  "infect",
-  "general",
+export const turnRoleEnum = pgEnum("turn_role", ["student", "patient", "system"]);
+
+export const provenanceEnum = pgEnum("case_provenance", [
+  "authentic-uwa",
+  "ai-generated",
 ]);
 
-export const difficultyEnum = pgEnum("difficulty", [
-  "junior",
-  "intermediate",
-  "senior",
-]);
-
-export const stationTypeEnum = pgEnum("station_type", [
-  "history_taking",
-  // future: examination, communication, procedural, data_interpretation, counselling
-]);
-
-export const caseStatusEnum = pgEnum("case_status", ["draft", "published", "retired"]);
-
-export const globalRatingEnum = pgEnum("global_rating", [
-  "clear_fail",
-  "borderline",
-  "pass",
-  "good",
-  "excellent",
-]);
-
-export const planTierEnum = pgEnum("plan_tier", ["free", "premium", "byo_key"]);
+export const feedbackRatingEnum = pgEnum("feedback_rating", ["fair", "unfair"]);
 
 /* ============ Tables ============ */
 
@@ -81,82 +46,34 @@ export const users = pgTable(
     clerkId: text("clerk_id").notNull().unique(),
     email: text("email").notNull(),
     displayName: text("display_name"),
-    university: universityEnum("university"),
-    yearOfStudy: integer("year_of_study"),
-    planTier: planTierEnum("plan_tier").notNull().default("free"),
-    modelConfig: jsonb("model_config").$type<{
-      patientModel?: string;
-      examinerModel?: string;
-      byoApiKeyEncrypted?: string;
-    }>(),
+    role: userRoleEnum("role").notNull().default("student"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({
-    clerkIdx: uniqueIndex("users_clerk_id_idx").on(t.clerkId),
-  })
+  (t) => ({ clerkIdx: uniqueIndex("users_clerk_id_idx").on(t.clerkId) })
 );
 
-export const cases = pgTable(
-  "cases",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    slug: text("slug").notNull().unique(),
-    title: text("title").notNull(),
-    system: systemEnum("system").notNull(),
-    difficulty: difficultyEnum("difficulty").notNull(),
-    summary: text("summary"),
-    patientProfile: jsonb("patient_profile").notNull().$type<PatientProfile>(),
-    clinicalFacts: jsonb("clinical_facts").notNull().$type<ClinicalFacts>(),
-    redFlags: jsonb("red_flags").$type<string[]>().default([]),
-    differentials: jsonb("differentials").$type<Differential[]>().default([]),
-    hiddenAgenda: text("hidden_agenda"),
-    australianContext: jsonb("australian_context").$type<AustralianContext>(),
-    sourceYamlHash: text("source_yaml_hash"),
-    status: caseStatusEnum("status").notNull().default("draft"),
-    authorId: uuid("author_id").references(() => users.id),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => ({
-    systemIdx: index("cases_system_idx").on(t.system),
-    statusIdx: index("cases_status_idx").on(t.status),
-  })
-);
-
-export const rubrics = pgTable(
-  "rubrics",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    name: text("name").notNull(),
-    version: integer("version").notNull().default(1),
-    stationType: stationTypeEnum("station_type").notNull(),
-    schema: jsonb("schema").notNull().$type<RubricSchema>(),
-    isDefault: boolean("is_default").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => ({
-    typeDefaultIdx: index("rubrics_type_default_idx").on(t.stationType, t.isDefault),
-  })
-);
-
-export const stations = pgTable(
-  "stations",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    caseId: uuid("case_id")
-      .notNull()
-      .references(() => cases.id, { onDelete: "cascade" }),
-    stationType: stationTypeEnum("station_type").notNull(),
-    doorNote: text("door_note").notNull(),
-    timeLimitSeconds: integer("time_limit_seconds").notNull().default(480),
-    rubricId: uuid("rubric_id")
-      .notNull()
-      .references(() => rubrics.id),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => ({ caseIdx: index("stations_case_idx").on(t.caseId) })
-);
+export const cases = pgTable("cases", {
+  // The stable slug from the case file (e.g. "uwa-abhealth-arf") IS the id.
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  specialty: text("specialty").notNull(),
+  difficulty: text("difficulty").notNull(),
+  timeLimitMin: integer("time_limit_min").notNull(),
+  setting: text("setting").notNull(),
+  interaction: text("interaction").notNull(),
+  stationPhases: text("station_phases").array().notNull(),
+  candidateInstructions: text("candidate_instructions").notNull(),
+  patientScript: jsonb("patient_script").notNull().$type<PatientScript>(),
+  examinerScript: jsonb("examiner_script").notNull().$type<ExaminerScript>(),
+  progressionCards: jsonb("progression_cards").$type<ProgressionCards>(),
+  rubric: jsonb("rubric").notNull().$type<CaseRubric>(),
+  modelAnswer: jsonb("model_answer").$type<ModelAnswer>(),
+  disclaimer: text("disclaimer").notNull(),
+  provenance: provenanceEnum("provenance").notNull().default("authentic-uwa"),
+  contentHash: text("content_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const attempts = pgTable(
   "attempts",
@@ -165,172 +82,190 @@ export const attempts = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    stationId: uuid("station_id")
+    caseId: text("case_id")
       .notNull()
-      .references(() => stations.id, { onDelete: "cascade" }),
+      .references(() => cases.id, { onDelete: "cascade" }),
+    status: attemptStatusEnum("status").notNull().default("active"),
+    currentPhase: text("current_phase").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
     endedAt: timestamp("ended_at", { withTimezone: true }),
-    completed: boolean("completed").notNull().default(false),
-    timeUsedSeconds: integer("time_used_seconds"),
-    transcript: jsonb("transcript").$type<TranscriptTurn[]>().default([]),
-    patientModel: text("patient_model"),
-    patientSystemPromptHash: text("patient_system_prompt_hash"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     userIdx: index("attempts_user_idx").on(t.userId),
-    stationIdx: index("attempts_station_idx").on(t.stationId),
+    caseIdx: index("attempts_case_idx").on(t.caseId),
+  })
+);
+
+export const transcriptTurns = pgTable(
+  "transcript_turns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    attemptId: uuid("attempt_id")
+      .notNull()
+      .references(() => attempts.id, { onDelete: "cascade" }),
+    phase: text("phase").notNull(),
+    turnNo: integer("turn_no").notNull(),
+    role: turnRoleEnum("role").notNull(),
+    content: text("content").notNull(),
+    // Anthropic usage for the call that produced this turn (patient turns only).
+    usage: jsonb("usage").$type<LlmUsage>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    // Citation-stable numbering; also the atomicity guard (INFR-ATOM-01):
+    // a retried write can never produce a duplicate turn.
+    turnIdx: uniqueIndex("transcript_turns_attempt_turn_idx").on(t.attemptId, t.turnNo),
+    attemptIdx: index("transcript_turns_attempt_idx").on(t.attemptId),
   })
 );
 
 export const scores = pgTable("scores", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // UNIQUE: one score per attempt — retries cannot double-write (INFR-ATOM-01).
   attemptId: uuid("attempt_id")
     .notNull()
     .unique()
     .references(() => attempts.id, { onDelete: "cascade" }),
-  rubricId: uuid("rubric_id")
-    .notNull()
-    .references(() => rubrics.id),
-  rubricVersion: integer("rubric_version").notNull(),
-  overallPercent: integer("overall_percent").notNull(),
-  globalRating: globalRatingEnum("global_rating").notNull(),
-  sectionScores: jsonb("section_scores").notNull().$type<SectionScore[]>(),
-  communication: jsonb("communication").$type<CommunicationScore>(),
-  differentialsConsidered: jsonb("differentials_considered").$type<string[]>().default([]),
-  coachingTips: jsonb("coaching_tips").$type<string[]>().default([]),
-  examinerModel: text("examiner_model").notNull(),
-  examinerRawResponse: jsonb("examiner_raw_response"),
+  rawExaminerResponse: jsonb("raw_examiner_response").notNull(),
+  sections: jsonb("sections").notNull().$type<ScoredSection[]>(),
+  empathy: jsonb("empathy").notNull().$type<ScoredEmpathy>(),
+  global: jsonb("global").notNull().$type<ScoredGlobal>(),
+  topCoaching: jsonb("top_coaching").notNull().$type<string[]>(),
+  // Analytics only — students see labels + global, never a single % (DESIGN 2).
+  weightedTotalNum: numeric("weighted_total_num", { precision: 6, scale: 4 }),
+  model: text("model").notNull(),
+  usage: jsonb("usage").$type<LlmUsage>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const scoreFeedback = pgTable("score_feedback", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  scoreId: uuid("score_id")
-    .notNull()
-    .references(() => scores.id, { onDelete: "cascade" }),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  rating: text("rating", { enum: ["fair", "unfair"] }).notNull(),
-  comment: text("comment"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const scoreFeedback = pgTable(
+  "score_feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scoreId: uuid("score_id")
+      .notNull()
+      .references(() => scores.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rating: feedbackRatingEnum("rating").notNull(),
+    comment: text("comment"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    onePerUser: uniqueIndex("score_feedback_score_user_idx").on(t.scoreId, t.userId),
+  })
+);
 
 /* ============ Relations ============ */
 
-export const casesRelations = relations(cases, ({ many, one }) => ({
-  stations: many(stations),
-  author: one(users, { fields: [cases.authorId], references: [users.id] }),
-}));
-
-export const stationsRelations = relations(stations, ({ one, many }) => ({
-  case: one(cases, { fields: [stations.caseId], references: [cases.id] }),
-  rubric: one(rubrics, { fields: [stations.rubricId], references: [rubrics.id] }),
+export const casesRelations = relations(cases, ({ many }) => ({
   attempts: many(attempts),
 }));
 
-export const attemptsRelations = relations(attempts, ({ one }) => ({
+export const attemptsRelations = relations(attempts, ({ one, many }) => ({
   user: one(users, { fields: [attempts.userId], references: [users.id] }),
-  station: one(stations, { fields: [attempts.stationId], references: [stations.id] }),
+  case: one(cases, { fields: [attempts.caseId], references: [cases.id] }),
+  turns: many(transcriptTurns),
   score: one(scores, { fields: [attempts.id], references: [scores.attemptId] }),
+}));
+
+export const transcriptTurnsRelations = relations(transcriptTurns, ({ one }) => ({
+  attempt: one(attempts, { fields: [transcriptTurns.attemptId], references: [attempts.id] }),
 }));
 
 export const scoresRelations = relations(scores, ({ one, many }) => ({
   attempt: one(attempts, { fields: [scores.attemptId], references: [attempts.id] }),
-  rubric: one(rubrics, { fields: [scores.rubricId], references: [rubrics.id] }),
   feedback: many(scoreFeedback),
 }));
 
-/* ============ JSONB shapes ============ */
+/* ============================================================================
+ * JSONB shapes — mirror CASE_FORMAT.md (case content) and DESIGN.md 1–2
+ * (rubric + examiner output). These are THE shared types for the whole app.
+ * ========================================================================== */
 
-export type PatientProfile = {
-  name: string;
-  age: number;
-  gender: "male" | "female" | "non-binary" | "other";
-  occupation?: string;
-  suburb?: string;
-  register?: "lay" | "medical";
-  affect?: string;
-  ice?: { ideas?: string; concerns?: string; expectations?: string };
+/** The fixed UWA 7-point scale (DESIGN 1). */
+export const SCALE_LABELS = ["PD", "D", "P", "BE", "ME", "AE", "E"] as const;
+export type ScaleLabel = (typeof SCALE_LABELS)[number];
+
+export const SCALE_LABEL_MEANING: Record<ScaleLabel, string> = {
+  PD: "Partially done",
+  D: "Done",
+  P: "Poor",
+  BE: "Below Expectations",
+  ME: "Meets Expectations",
+  AE: "Above Expectations",
+  E: "Excellent",
 };
 
-export type ClinicalFacts = {
-  hpc?: Record<string, string | string[]>;
-  pmhx?: string[];
-  drugs?: { name: string; dose?: string }[];
-  allergies?: string[];
-  fhx?: string;
-  shx?: {
-    smoking?: string;
-    alcohol?: string;
-    recreational?: string;
-    occupation?: string;
-    diet?: string;
-    travel?: string;
-    atsi?: "identifies_aboriginal" | "identifies_torres_strait" | "identifies_both" | "not_identified" | "prefer_not_to_say";
-    home?: string;
-    sexual?: string;
-  };
-  ros?: Record<string, string>;
+/* ---- CASE_FORMAT §2: patient script ---- */
+export type PatientScript = {
+  persona: { name: string; role: string; manner: string };
+  opening_line: string;
+  volunteered: string[];
+  if_asked: Record<string, string>;
+  background: Record<string, string>;
+  never_reveal_unprompted: string[];
 };
 
-export type Differential = {
-  dx: string;
-  likelihood: "low" | "medium" | "high";
-  why?: string;
+/* ---- CASE_FORMAT §3: examiner script ---- */
+export type ExaminerScript = {
+  findings_release?: string;
+  questions: { q: string; model: string[] }[];
+  ground_truth_diagnosis: string;
 };
 
-export type AustralianContext = {
-  bulkBilled?: boolean;
-  pbsRelevant?: boolean;
-  setting?: "ed" | "gp" | "ward" | "clinic" | "telehealth";
-  notes?: string;
-};
+/* ---- CASE_FORMAT §4: progression cards ---- */
+export type ProgressionCard = { reveal: string; text: string; image?: string };
+export type ProgressionCards = Record<string, ProgressionCard>;
 
-export type TranscriptTurn = {
-  role: "patient" | "student";
-  content: string;
-  ts: string; // ISO
-  msSinceStart: number;
-};
-
-export type RubricSchema = {
-  sections: RubricSection[];
-  globalRatingScale: readonly ("clear_fail" | "borderline" | "pass" | "good" | "excellent")[];
-};
-
+/* ---- DESIGN 1 / CASE_FORMAT §5: rubric ---- */
+export type RubricCriterion = { id: string; label: string; cues: string[] };
 export type RubricSection = {
-  id: string;
+  code: string;
   label: string;
   weight: number;
-  mustPass?: boolean;
   criteria: RubricCriterion[];
+  overall_anchors: { below: string; meets: string; above: string };
+};
+export type RubricGate = { id: string; description: string; trigger: string };
+export type CaseRubric = {
+  scale: ScaleLabel[];
+  sections: RubricSection[];
+  empathy: { code: string; weight: number; rated_by: string };
+  global: { code: string; weight: number; scale: string; half_marks: boolean };
+  gates?: RubricGate[];
 };
 
-export type RubricCriterion = {
+/* ---- CASE_FORMAT §6: model answer (worked example view) ---- */
+export type ModelAnswer = Record<string, string>;
+
+/* ---- DESIGN 2: examiner structured output (persisted shape) ---- */
+export type ScoredCriterion = {
   id: string;
-  label: string;
-  points: number;
-  hint?: string;
+  mark: ScaleLabel;
+  evidence_turns: number[];
+  missed: string[];
+  comment: string;
 };
-
-export type SectionScore = {
-  sectionId: string;
-  label: string;
-  score: number;
-  max: number;
-  comments?: string;
-  hits: { criterionId: string; evidence?: string }[];
-  partials: { criterionId: string; evidence?: string }[];
-  misses: { criterionId: string }[];
+export type ScoredSection = {
+  code: string;
+  criteria: ScoredCriterion[];
+  section_overall: { mark: ScaleLabel; rationale: string };
 };
+export type ScoredEmpathy = {
+  mark: ScaleLabel;
+  rationale: string;
+  /** true when there is no real patient to rate — MVP labels it as such (DQ1). */
+  inferred: boolean;
+};
+export type ScoredGlobal = { score: number; rationale: string };
 
-export type CommunicationScore = {
-  openQuestions: number;
-  empathy: number;
-  signposting: number;
-  jargon: number;
-  structure: number;
-  notes?: string;
+/* ---- Anthropic usage capture (INFR-COST-02) ---- */
+export type LlmUsage = {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_creation_input_tokens?: number;
+  cache_read_input_tokens?: number;
 };

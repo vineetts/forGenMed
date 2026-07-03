@@ -1,110 +1,113 @@
-import type { ClinicalFacts, Differential, RubricSchema, TranscriptTurn } from "../../../drizzle/schema";
-import { AUSTRALIAN_HEALTHCARE_CONTEXT } from "./shared/australian-context";
+import { SCALE_LABEL_MEANING, SCALE_LABELS } from "../../../drizzle/schema";
+import type {
+  CaseRubric,
+  ExaminerScript,
+  ModelAnswer,
+  PatientScript,
+} from "../../../drizzle/schema";
+
+/* ============================================================================
+ * DESIGN 2 — examiner prompt. Cache-friendly split:
+ *   STABLE PREFIX (cached): examiner role, the 7-point scale semantics, how to
+ *     mark holistically vs per-criterion, citation rules, output contract.
+ *   VARIABLE SUFFIX: this case's rubric (active sections only), ground truth,
+ *     and the turn-numbered transcript.
+ * ========================================================================== */
+
+export type TranscriptForScoring = { turnNo: number; role: string; content: string }[];
 
 export interface ExaminerPromptInput {
   caseTitle: string;
-  doorNote: string;
-  clinical: ClinicalFacts;
-  redFlags?: string[];
-  differentials?: Differential[];
-  rubric: RubricSchema;
-  rubricName: string;
-  transcript: TranscriptTurn[];
-  timeUsedSeconds: number;
-  timeLimitSeconds: number;
+  candidateInstructions: string;
+  rubric: CaseRubric;
+  ranPhases: string[];
+  patientScript: PatientScript;
+  examinerScript: ExaminerScript;
+  modelAnswer: ModelAnswer | null;
+  transcript: TranscriptForScoring;
+  timeLimitMin: number;
 }
 
-export interface ExaminerMessages {
-  system: string;
-  user: string;
-}
+/** Stable across every attempt and case — carries the cache_control marker. */
+export function buildExaminerStablePrefix(): string {
+  const scaleTable = SCALE_LABELS.map((l) => `${l} = ${SCALE_LABEL_MEANING[l]}`).join(" · ");
+  return `# YOU ARE A UWA OSCE EXAMINER
+You mark a medical student's OSCE transcript against the exact UWA rubric provided, precisely as a calibrated human examiner would.
 
-export function buildExaminerPrompt(input: ExaminerPromptInput): ExaminerMessages {
-  const system = `# YOU ARE AN OSCE EXAMINER
-You are an experienced Australian medical school examiner marking a junior medical student's OSCE history-taking station. Your role is to score the student's transcript against the provided marking rubric.
+# THE 7-POINT SCALE
+${scaleTable}
+Marks are LABELS on this scale, in ascending order of quality: PD, D, P, BE, ME, AE, E.
 
-# CONTEXT
-${AUSTRALIAN_HEALTHCARE_CONTEXT}
+# HOW TO MARK — three INDEPENDENT levels (never derive one from another)
+1. PER CRITERION: for each rubric criterion, judge what the transcript shows against the criterion's cues. Cite the transcript turn number(s) that are your evidence. List what was materially missed.
+2. SECTION OVERALL: a holistic judgement of the whole section against its below/meets/above anchors. This is YOUR independent impression — NOT an average of the criteria. Divergence from the criteria pattern is legitimate signal.
+3. GLOBAL SCORE: a 0–6 whole-number overall impression of the candidate across the encounter (no half marks). Independent again — not computed from anything.
 
-# YOUR APPROACH
-- Be FAIR but RIGOROUS. This student is a junior, not a consultant. Calibrate to their level.
-- For each criterion, decide HIT (clearly demonstrated), PARTIAL (attempted but incomplete or poorly worded), or MISS (not attempted).
-- Cite the VERBATIM student utterance (5–15 words) and the turn number when assigning HIT or PARTIAL.
-- A "MUST PASS" section that the student fails contributes to a lower global rating, even if total percentage is high.
-- Differentiate "asked poorly" (PARTIAL) from "not asked" (MISS).
-- Coaching tips MUST be specific to this student's transcript. Quote what they did or did not say. Avoid generic advice like "build rapport" — instead: "When the patient said she was worried about cancer, you moved on to PMHx. Next time, acknowledge that concern explicitly before transitioning."
-- Differentials: list only what the student explicitly mentioned or implicitly explored through targeted questions. If they ruled out PE with "any leg swelling or recent immobility?" that counts.
+# EMPATHY
+There is no real patient to rate, so you INFER the empathy mark from the transcript: warmth, patient-centredness, acknowledging concerns, checking understanding, plain language.
+
+# RULES
+- Judge ONLY what is in the transcript. Never invent evidence; if it is not there, it was missed.
+- Calibrate to a final-year medical student sitting their exit OSCE — not a consultant.
+- Every active rubric criterion must be marked exactly once.
+- evidence_turns must reference real turn numbers from the transcript.
+- Coaching: the 2–3 highest-value, most specific improvements for THIS student — quote or reference what they actually said or failed to ask.
 
 # OUTPUT
-You MUST call the submit_score tool exactly once with your full assessment. Do not respond with prose.`;
+Think through the transcript first, then call the submit_score tool exactly once with your full assessment. No prose reply.`;
+}
 
-  const transcriptText = formatTranscript(input.transcript);
-  const groundTruth = formatGroundTruth(input.clinical, input.redFlags, input.differentials);
-  const rubricText = formatRubric(input.rubric);
+/** Per-attempt suffix: active-section rubric + ground truth + transcript. */
+export function buildExaminerUserMessage(input: ExaminerPromptInput): string {
+  const ran = new Set(input.ranPhases);
+  const activeRubric = {
+    scale: input.rubric.scale,
+    sections: input.rubric.sections.filter((s) => ran.has(s.code)),
+    empathy: input.rubric.empathy,
+    global: input.rubric.global,
+  };
 
-  const user = `# CASE
-**Title:** ${input.caseTitle}
+  const groundTruth = [
+    `Diagnosis (never revealed to the student): ${input.examinerScript.ground_truth_diagnosis}`,
+    `Patient facts volunteered early: ${input.patientScript.volunteered.join(" | ")}`,
+    `Facts available only if asked: ${Object.entries(input.patientScript.if_asked)
+      .map(([k, v]) => `[${k}] ${v}`)
+      .join(" | ")}`,
+    `Background (if asked): ${Object.entries(input.patientScript.background)
+      .map(([k, v]) => `[${k}] ${v}`)
+      .join(" | ")}`,
+    input.modelAnswer
+      ? `Model answer (marking guide): ${Object.entries(input.modelAnswer)
+          .map(([k, v]) => `[${k}] ${v}`)
+          .join(" | ")}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-**Door note (what the student saw):**
-${input.doorNote}
+  const transcript =
+    input.transcript.length === 0
+      ? "(empty — the student said nothing)"
+      : input.transcript
+          .map((t) => `[T${t.turnNo}] ${t.role.toUpperCase()}: ${t.content}`)
+          .join("\n\n");
 
-**Time used:** ${Math.floor(input.timeUsedSeconds / 60)}m ${input.timeUsedSeconds % 60}s of ${Math.floor(input.timeLimitSeconds / 60)}m allowed.
+  return `# STATION
+${input.caseTitle} — time allowed ${input.timeLimitMin} min.
+Candidate instructions (what the student saw):
+${input.candidateInstructions}
 
-# GROUND TRUTH
+# PHASES THAT RAN (score ONLY these sections, plus empathy and global)
+${input.ranPhases.join(", ")}
+
+# RUBRIC (exact UWA structure for this station — sections limited to the phases that ran)
+${JSON.stringify(activeRubric, null, 2)}
+
+# GROUND TRUTH (for judging accuracy and what was missed)
 ${groundTruth}
 
-# RUBRIC: ${input.rubricName}
-${rubricText}
+# TRANSCRIPT (turn-numbered)
+${transcript}
 
-# TRANSCRIPT
-${transcriptText}
-
-# YOUR TASK
-Mark this attempt. Call the submit_score tool with section-by-section verdicts, communication scores, differentials considered, and 3–5 specific coaching tips. Reference verbatim student utterances and turn numbers as evidence.`;
-
-  return { system, user };
-}
-
-function formatTranscript(turns: TranscriptTurn[]): string {
-  if (turns.length === 0) return "(empty — student took no turns)";
-  return turns
-    .map((t, i) => {
-      const speaker = t.role === "student" ? "STUDENT" : "PATIENT";
-      const time = formatMs(t.msSinceStart);
-      return `[T${i + 1} | ${time}] ${speaker}: ${t.content}`;
-    })
-    .join("\n\n");
-}
-
-function formatMs(ms: number): string {
-  const total = Math.floor(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-function formatGroundTruth(c: ClinicalFacts, redFlags?: string[], differentials?: Differential[]): string {
-  const hpc = c.hpc
-    ? Object.entries(c.hpc).map(([k, v]) => `  - ${k}: ${Array.isArray(v) ? v.join(", ") : v}`).join("\n")
-    : "  (n/a)";
-  const drugs = c.drugs?.map((d) => `${d.name}${d.dose ? ` ${d.dose}` : ""}`).join(", ") || "Nil";
-  return `HPC:
-${hpc}
-PMHx: ${c.pmhx?.join(", ") || "Nil"}
-Drugs: ${drugs}
-Allergies: ${c.allergies?.join(", ") || "NKDA"}
-FHx: ${c.fhx || "Nil"}
-SHx: ${c.shx ? Object.entries(c.shx).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("; ") : "(n/a)"}
-${redFlags?.length ? `\nRed flags: ${redFlags.join(", ")}` : ""}
-${differentials?.length ? `\nDifferentials clinician expects student to consider:\n${differentials.map((d) => `  - ${d.dx} (${d.likelihood}${d.why ? `: ${d.why}` : ""})`).join("\n")}` : ""}`;
-}
-
-function formatRubric(r: RubricSchema): string {
-  return r.sections
-    .map(
-      (s) =>
-        `## ${s.label} (id: ${s.id}, weight: ${s.weight}${s.mustPass ? ", MUST PASS" : ""})\n` +
-        s.criteria.map((c) => `  - [${c.id}] ${c.label} (${c.points}pt)${c.hint ? ` — ${c.hint}` : ""}`).join("\n")
-    )
-    .join("\n\n");
+Mark this attempt now: every active criterion once, an independent section overall per section, the inferred empathy mark, the 0–6 global score, and 2–3 coaching points. Call submit_score exactly once.`;
 }

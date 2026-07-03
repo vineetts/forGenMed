@@ -6,6 +6,8 @@ const DEMO = process.env.DEMO_MODE === "true";
 const isPublicRoute = createRouteMatcher([
   "/",
   "/about",
+  "/legal",
+  "/closed-beta",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/webhooks/(.*)",

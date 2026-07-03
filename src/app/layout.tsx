@@ -5,9 +5,9 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "forGenMed — AI OSCE Practice for Australian Medical Students",
+  title: "forGenMed — AI OSCE practice for UWA medical students",
   description:
-    "Practice OSCE history-taking stations with an AI simulated patient. Detailed examiner feedback, Australian clinical context, coaching tips. Built for med students at Sydney, Melbourne, Monash, UNSW, UQ and beyond.",
+    "Take a history from a live AI patient and get examiner-grade marking against UWA's exact OSCE rubric — per-criterion labels, section judgements, empathy and global score, with evidence cited from your own transcript.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
 };
 
