@@ -1,5 +1,6 @@
 import assert from "node:assert";
 import type { CaseRubric, ExaminerScript, PatientScript } from "../drizzle/schema";
+import { evaluateMustPass } from "../src/lib/scoring";
 import { mockExaminerScore } from "../src/ai/mock";
 import {
   buildExaminerUserMessage,
@@ -29,6 +30,11 @@ const rubric: CaseRubric = {
   ],
   empathy: { code: "ES", weight: 0.1, rated_by: "examiner_inferred" },
   global: { code: "GS", weight: 0.3, scale: "0-6", half_marks: false },
+  gates: [
+    { id: "G1", description: "ARF never considered", trigger: "no ARF mentioned" },
+    { id: "G2", description: "No antibiotics", trigger: "no antibiotic mentioned" },
+    { id: "G3", description: "No prophylaxis", trigger: "no prophylaxis mentioned" },
+  ],
 };
 
 const examinerScript: ExaminerScript = {
@@ -106,10 +112,33 @@ for (const s of emptyScore.sections) {
 assert.equal(emptyScore.global.score, 1);
 
 // Full semantic validation over the good score — matches what the real
-// examiner would see (structure + coverage + citation integrity).
+// examiner would see (structure + coverage + citation integrity + gates).
 const validTurnNos = new Set(transcript.map((t) => t.turnNo));
 const problems = validateScoreSemantics(score, rubric, ranPhases, validTurnNos);
 assert.deepEqual(problems, [], `mock score failed semantic validation: ${problems.join("; ")}`);
+
+// Gates: a full, correct transcript should pass all three ARF gates.
+assert.ok(score.gates, "score must include gate verdicts when rubric declares gates");
+assert.equal(score.gates!.length, 3);
+for (const g of score.gates!) {
+  assert.equal(g.tripped, false, `full transcript should pass gate ${g.id}: ${g.rationale}`);
+}
+assert.equal(evaluateMustPass(rubric, score.gates), true, "full transcript = must-pass");
+
+// Empty transcript: every gate trips (poor-transcript negative case, AT-EXAM).
+const emptyScoreForGates = mockExaminerScore(rubric, ranPhases, [
+  { turnNo: 1, phase: "Hx", role: "patient", content: patientScript.opening_line },
+]);
+assert.ok(emptyScoreForGates.gates?.every((g) => g.tripped), "empty transcript should trip every gate");
+assert.equal(evaluateMustPass(rubric, emptyScoreForGates.gates), false, "empty transcript = must-pass FAILED");
+
+// Semantic validation: a score missing a gate id is rejected.
+const brokenScore = { ...score, gates: score.gates!.slice(0, 2) }; // drop G3
+const brokenProblems = validateScoreSemantics(brokenScore, rubric, ranPhases, validTurnNos);
+assert.ok(
+  brokenProblems.some((p) => p.includes("G3")),
+  `semantic validation must flag missing gate id, got: ${brokenProblems.join("; ")}`,
+);
 
 // buildExaminerUserMessage surfaces probe questions[].model as marking key.
 const userMsg = buildExaminerUserMessage({
@@ -139,5 +168,5 @@ assert.ok(
 assert.ok(userMsg.includes("[T8 · CR]"), "turn labels must carry phase code");
 
 console.log(
-  "examiner scoring pipeline ✅ (mock scores [Hx,CR,Mx] with phase-aware citations · user message surfaces probe questions · semantic validation clean)",
+  "examiner scoring pipeline ✅ (mock scores [Hx,CR,Mx] with phase-aware citations · probe questions surfaced · semantic validation clean · gates pass on good transcript / trip on empty / reject missing ids)",
 );

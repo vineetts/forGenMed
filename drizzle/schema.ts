@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   numeric,
+  boolean,
   pgEnum,
   uniqueIndex,
   index,
@@ -132,6 +133,11 @@ export const scores = pgTable("scores", {
   empathy: jsonb("empathy").notNull().$type<ScoredEmpathy>(),
   global: jsonb("global").notNull().$type<ScoredGlobal>(),
   topCoaching: jsonb("top_coaching").notNull().$type<string[]>(),
+  // Must-pass gate outcomes per rubric.gates[]. Nullable so pre-step-4
+  // attempts (with no gate scoring) render "no gate outcomes" cleanly.
+  gates: jsonb("gates").$type<ScoredGate[]>(),
+  // Overall must-pass outcome derived from gates (any tripped → failed).
+  mustPassFailed: boolean("must_pass_failed"),
   // Analytics only — students see labels + global, never a single % (DESIGN 2).
   weightedTotalNum: numeric("weighted_total_num", { precision: 6, scale: 4 }),
   model: text("model").notNull(),
@@ -262,6 +268,8 @@ export type ScoredEmpathy = {
   inferred: boolean;
 };
 export type ScoredGlobal = { score: number; rationale: string };
+/** Examiner verdict on a must-pass gate (BD-3). Persisted on scores.gates. */
+export type ScoredGate = { id: string; tripped: boolean; rationale: string };
 
 /* ---- Anthropic usage capture (INFR-COST-02) ---- */
 export type LlmUsage = {

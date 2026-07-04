@@ -130,6 +130,49 @@ export function mockExaminerScore(
     };
   });
 
+  // Mock gate evaluation (BD-3): for each declared gate, look for keyword
+  // signal in the student's answers. Keeps the mock deterministic and
+  // matches what a lenient real examiner would do on an unanswered probe.
+  const studentAnswerText = allStudentTurns
+    .map((t) => t.content.toLowerCase())
+    .join(" ");
+  const gates =
+    (rubric.gates ?? []).map((g) => {
+      const id = g.id.toLowerCase();
+      // Keyword heuristics per ARF flagship gate ids; falls back to false
+      // (passed) for unknown gate ids so custom cases don't spuriously trip.
+      const arfMentioned =
+        /\barf\b|\brheumatic\b/.test(studentAnswerText);
+      const antibioticMentioned =
+        /\bantibiotic|penicillin|benzathine|amoxicillin\b/.test(studentAnswerText);
+      const prophylaxisMentioned =
+        /\bprophylaxis|prophylactic|secondary|long[- ]term\b/.test(studentAnswerText);
+      let tripped = false;
+      let rationale = "Gate passed on the strength of the student's answers.";
+      if (id === "g1") {
+        tripped = !arfMentioned;
+        rationale = tripped
+          ? "The student did not name ARF or rheumatic fever anywhere in their answers."
+          : "The student named ARF/rheumatic fever explicitly.";
+      } else if (id === "g2") {
+        tripped = !antibioticMentioned;
+        rationale = tripped
+          ? "The management answer omitted antibiotic therapy."
+          : "Antibiotic therapy was addressed in the management plan.";
+      } else if (id === "g3") {
+        tripped = !prophylaxisMentioned;
+        rationale = tripped
+          ? "No secondary prophylaxis (long-term penicillin) was mentioned."
+          : "Secondary prophylaxis was addressed in the management plan.";
+      }
+      // A completely empty attempt trips every gate.
+      if (allStudentTurns.length === 0) {
+        tripped = true;
+        rationale = "Not attempted — no student engagement in the station.";
+      }
+      return { id: g.id, tripped, rationale };
+    });
+
   return {
     sections,
     empathy: {
@@ -140,6 +183,7 @@ export function mockExaminerScore(
       score: totalDepth === 0 ? 1 : Math.min(5, 2 + Math.floor(totalDepth / 4)),
       rationale: "Safe, structured encounter calibrated to a final-year candidate.",
     },
+    gates,
     top_coaching: [
       "Screen the ARF-specific systems review (joints, chorea, nodules, abdominal pain) as a block early in history.",
       "Name ARF as the leading diagnosis explicitly in the clinical reasoning phase, with Kawasaki as a close differential.",

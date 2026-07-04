@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 import {
+  AlertTriangle,
   BookOpenCheck,
   CheckCircle2,
   GraduationCap,
@@ -186,10 +187,49 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
               <CheckCircle2 className="h-3.5 w-3.5" /> No critical-error gates on this station.
             </p>
           ) : (
-            <div className="text-sm">
-              {rubric.gates!.map((g) => (
-                <p key={g.id} className="text-warning">Gate — {g.description} ({g.trigger})</p>
-              ))}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Must-pass gates
+              </div>
+              {rubric.gates!.map((g) => {
+                const outcome = score.gates?.find((v) => v.id === g.id);
+                if (!outcome) {
+                  return (
+                    <div key={g.id} className="text-xs text-muted-foreground flex items-start gap-2">
+                      <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                      <span>Not evaluated — {g.description}</span>
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={g.id}
+                    className={`flex items-start gap-2 rounded-md border p-2 text-sm ${
+                      outcome.tripped
+                        ? "border-destructive/40 bg-destructive/5 text-destructive"
+                        : "border-success/30 bg-success/5 text-success"
+                    }`}
+                  >
+                    {outcome.tripped ? (
+                      <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
+                    )}
+                    <div>
+                      <div className="font-semibold">
+                        {outcome.tripped ? "Tripped" : "Passed"} — {g.description}
+                      </div>
+                      <p className="text-xs mt-0.5 opacity-90">{outcome.rationale}</p>
+                    </div>
+                  </div>
+                );
+              })}
+              {score.mustPassFailed === true && (
+                <p className="text-xs text-destructive font-semibold flex items-center gap-1">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Overall must-pass outcome: FAILED
+                  — one or more critical gates tripped.
+                </p>
+              )}
             </div>
           )}
         </CardContent>

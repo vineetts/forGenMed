@@ -7,7 +7,7 @@ import { db, attempts, scores } from "../lib/db";
 import { getAttemptWithCase, getTranscript, getScore } from "../server/attempts";
 import { runnablePhases } from "../server/phase";
 import { scoreAttempt } from "../ai/examiner";
-import { weightedTotal } from "../lib/scoring";
+import { evaluateMustPass, weightedTotal } from "../lib/scoring";
 
 /**
  * Finish → SCORING → DEBRIEF (student-initiated or timer-forced; both land
@@ -90,6 +90,9 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
     ranPhases
   );
 
+  const scoredGates = result.score.gates ?? null;
+  const mustPass = evaluateMustPass(data.case.rubric, scoredGates);
+
   try {
     await db.insert(scores).values({
       attemptId,
@@ -99,6 +102,8 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
       empathy: { ...result.score.empathy, inferred: true },
       global: result.score.global,
       topCoaching: result.score.top_coaching,
+      gates: scoredGates,
+      mustPassFailed: mustPass === null ? null : !mustPass,
       weightedTotalNum: total.toFixed(4),
       model: result.model,
       usage: result.usage,

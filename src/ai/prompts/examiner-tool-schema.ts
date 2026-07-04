@@ -32,6 +32,16 @@ export const SectionVerdictSchema = z.object({
   }),
 });
 
+export const GateVerdictSchema = z.object({
+  id: z.string().describe("The rubric gate id — must match one of the declared rubric.gates[].id."),
+  tripped: z
+    .boolean()
+    .describe("true if the gate's trigger applies to this transcript (critical error), else false."),
+  rationale: z
+    .string()
+    .describe("One sentence explaining why the gate is tripped/passed, referencing what the student did or omitted."),
+});
+
 export const SubmitScoreSchema = z.object({
   sections: z.array(SectionVerdictSchema).min(1),
   empathy: z.object({
@@ -42,6 +52,10 @@ export const SubmitScoreSchema = z.object({
     score: z.number().int().min(0).max(6).describe("0–6 integer, NO half marks — your independent overall impression, not a computed average."),
     rationale: z.string(),
   }),
+  gates: z
+    .array(GateVerdictSchema)
+    .optional()
+    .describe("Must-pass gate outcomes. Include one entry per declared rubric.gates[] item; omit or empty when the station declares no gates."),
   top_coaching: z
     .array(z.string())
     .min(2)
@@ -103,6 +117,24 @@ export function validateScoreSemantics(
 
   if (rubric.global.half_marks === false && !Number.isInteger(score.global.score)) {
     issues.push(`global score must be a whole number (no half marks)`);
+  }
+
+  // Gate coverage: every declared gate id addressed exactly once, no unknowns.
+  const declaredGates = rubric.gates ?? [];
+  const scoredGates = score.gates ?? [];
+  if (declaredGates.length > 0) {
+    const expectedIds = declaredGates.map((g) => g.id);
+    const gotIds = scoredGates.map((g) => g.id);
+    for (const id of expectedIds) {
+      if (gotIds.filter((g) => g === id).length !== 1) {
+        issues.push(`gate "${id}": must be marked exactly once (got ${gotIds.filter((g) => g === id).length})`);
+      }
+    }
+    for (const id of gotIds) {
+      if (!expectedIds.includes(id)) issues.push(`gate "${id}": unknown gate id (not in rubric)`);
+    }
+  } else if (scoredGates.length > 0) {
+    issues.push(`gates reported (${scoredGates.length}) but this station declares no rubric.gates`);
   }
 
   return issues;
