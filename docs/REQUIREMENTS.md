@@ -14,8 +14,12 @@ Specifies the Functional (FR) and Non-Functional (NFR) requirements for forGenMe
 tagged with a **phase** so build scope is unambiguous. Only 🟢 MVP items are in scope now.
 
 ### 1.2 Phase legend
-- **v1.0** History phase (Weeks 1–4) — the shippable MVP
-- **v1.1** Examination phase · **v1.2** Investigation phase · **v1.3** Management phase
+<!-- CR1-REQ | see DECISION_LEDGER CR1 | 2026-07-01 -->
+Phased delivery is **superseded (CR1)**: the MVP is **one complete flagship station scored
+end-to-end across ALL phases** — History, Examination-findings, Investigation,
+Management/Counselling. Every FR below (including the former `v1.1`–`v1.3` rows) is therefore
+**in the MVP**. A phase label now denotes *which section of the one flagship station* a
+requirement serves — not a shipping order.
 - 🔭 **Deferred** — parked (see OVERVIEW §7)
 
 ### 1.3 Status legend
@@ -108,22 +112,33 @@ tagged with a **phase** so build scope is unambiguous. Only 🟢 MVP items are i
 | FR-AUTH-02 | Allowlist of 5–10 alpha emails | v1.0 | 🔨 |
 | FR-AUTH-03 | Auth bypass in mock/demo mode only | v1.0 | ✅ |
 
-### 2.10 Later phases (summary)
+### 2.9a AI key source (`FR-KEY`)
+<!-- CR2-REQ | see DECISION_LEDGER CR2 | 2026-07-01 -->
 | ID | Requirement | Phase | Status |
 |---|---|---|---|
-| FR-EX-01 | Examination phase: student states exam → system reveals findings; Ex rubric | v1.1 | 🔨 |
-| FR-IX-01 | Investigation phase: present image/result at the right moment; Ix rubric | v1.2 | 🔨 |
-| FR-MX-01 | Management/counselling phase; Mx + Empathy + Global + gates | v1.3 | 🔨 |
+| FR-KEY-01 | Managed server-side key is the default; students need no key of their own | MVP | 🔨 |
+| FR-KEY-02 | Optional BYO-key entry: a user may supply their own Anthropic key; stored server-side, never sent to the client | MVP | 🔨 |
+| FR-KEY-03 | Key-source abstraction (`managed \| byo`) selects the key at call time; managed is the default path | MVP | 🔨 |
+
+### 2.10 MVP flagship — remaining phases (in scope per CR1)
+<!-- CR1-REQ | see DECISION_LEDGER CR1 | 2026-07-01 -->
+| ID | Requirement | Phase | Status |
+|---|---|---|---|
+| FR-EX-01 | Examination phase: student states exam → system reveals findings; Ex rubric | MVP | 🔨 |
+| FR-IX-01 | Investigation phase: present image/result at the right moment; Ix rubric | MVP | 🔨 |
+| FR-MX-01 | Management/counselling phase; Mx + Empathy + Global + gates | MVP | 🔨 |
 
 ---
 
 ## 3. Non-Functional Requirements
 
 ### 3.1 Cost (`NFR-COST`)
+<!-- CR1-NFR | see DECISION_LEDGER CR1 | 2026-07-01 -->
 | ID | Requirement | Status |
 |---|---|---|
 | NFR-COST-01 | Haiku patient + Sonnet examiner + prompt caching | 🔨 |
 | NFR-COST-02 | Target ≤ ~AU$0.05 (patient) / ≤ ~AU$0.25 (examiner) per attempt | 🔨 |
+| NFR-COST-03 | Re-validate per-attempt cost with **all four phases scored** in one flagship station (CR1): a full E2E station makes more/larger examiner calls than history-only — confirm the whole attempt stays within the target envelope | 🔨 |
 
 ### 3.2 Security & privacy (`NFR-SEC`)
 | ID | Requirement | Status |
@@ -132,6 +147,7 @@ tagged with a **phase** so build scope is unambiguous. Only 🟢 MVP items are i
 | NFR-SEC-02 | No real patient PII sent to the LLM | 🔨 |
 | NFR-SEC-03 | Anthropic zero-retention / no-training enabled | 🔨 |
 | NFR-SEC-04 | Closed-beta Terms & Privacy notice | 🔨 |
+| NFR-SEC-05 | BYO Anthropic keys handled server-side only — never exposed to the client or logs <!-- CR2-REQ | see DECISION_LEDGER CR2 | 2026-07-01 --> | 🔨 |
 
 ### 3.3 Regulatory (`NFR-REG`)
 | ID | Requirement | Status |
@@ -164,7 +180,10 @@ See OVERVIEW §7 for the full deferred list and rationale.
 ---
 
 ## 5. The MVP acceptance gate
-v1.0 is "done" when: a UWA final-year can log in, take a history from the AI patient on a real
-UWA case, receive a Sonnet-examiner score against the **exact UWA history rubric (as data)**,
-see coaching feedback, and rate it fair/unfair — all captured server-side, on a public URL,
-within cost targets.
+<!-- CR1-REQ | see DECISION_LEDGER CR1 | 2026-07-01 -->
+The MVP is "done" when: a UWA final-year can log in and take the **Aboriginal Health flagship
+station end-to-end across all phases** (history with the AI patient → examination findings →
+investigation → management/counselling), receive a Sonnet-examiner score against the **exact full
+UWA rubric (as data)** — per-section marks + Empathy + Global + gate outcomes — see coaching **and
+the model-answer worked example**, and rate it fair/unfair — all captured server-side, on a public
+URL, within cost targets. *(Supersedes the earlier history-only gate, per CR1.)*

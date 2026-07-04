@@ -120,6 +120,11 @@ GitHub Pages build is retired; its "fast, safe, local" spirit survives as local 
 - **AI cost/quality split:** **Haiku for the patient, Sonnet for the examiner**, plus prompt
   caching. ~8–14¢ per attempt. The examiner is where quality spend is justified — it *is* the
   moat; a patient sim just needs to be believable.
+- **AI key source — managed by default, BYO optional:**
+  <!-- CR2-OVER | see DECISION_LEDGER CR2 | 2026-07-01 -->
+  the alpha runs on a **managed server-side key** (frictionless; per-attempt cost is trivial). A
+  **bring-your-own-key** path is kept as an optional seam (`managed | byo`) for scale and power
+  users — never forced on students, and keys are never exposed to the client.
 - **UWA rubric as data, not logic:** the exact UWA 7-point scale, section weights, Empathy
   Score (10%) and Global Score (0–6, 30%) and must-pass gates live in the JSONB rubric schema —
   never hardcoded into scoring code. UWA-only for MVP (no multi-tenancy), but this keeps the
@@ -136,10 +141,16 @@ GitHub Pages build is retired; its "fast, safe, local" spirit survives as local 
 forGenMed holds a tightly-scoped MVP and a longer-term direction *separately*, on purpose. Only
 the MVP consumes build time now.
 
-### 🟢 MVP — build now (1–3 months, 5–10 UWA students)
-History phase of real UWA integrated stations · AI patient (Haiku) + AI examiner (Sonnet) ·
-exact UWA rubric as data · student fairness feedback · free · allowlist login · server-side data
-capture · disclaimer + closed-beta terms. **Success = student-perceived value AND requirements
+### 🟢 MVP — build now (5–10 UWA students)
+<!-- CR1-OVER | see DECISION_LEDGER CR1 | 2026-07-01 -->
+<!-- CR3-OVER | see DECISION_LEDGER CR3 | 2026-07-01 -->
+**ONE complete flagship station — Aboriginal Health (ARF)** — run and scored **end-to-end across
+all phases** (History → Examination-findings → Investigation → Management/Counselling) against the
+exact UWA rubric · AI patient (Haiku) + AI examiner (Sonnet) · exact UWA rubric as data ·
+model-answer worked-example view · student fairness feedback · free · allowlist login · server-side
+data capture · disclaimer + closed-beta terms. Managed AI key by default; **BYO-key optional**.
+**Content plan is flagship-first:** depth before breadth — additional cases are cheap follow-on
+YAML authored once the end-to-end loop works. **Success = student-perceived value AND requirements
 clarity, equally weighted, reviewed at ~50 attempts.**
 
 ### 🔵 Direction — decided, not built now
@@ -148,9 +159,13 @@ positioning (own the AI-examiner axis, never chase eMedici's breadth) · B2B ent
 UWA champion, closed with usage data + cost argument.
 
 ### ⚪ Deferred — parked
-Examination / investigation / management phases (v1.1–1.3) · group role-play (with AI examiner) ·
+<!-- CR1-OVER | see DECISION_LEDGER CR1 | 2026-07-01 -->
+Additional cases beyond the flagship (cheap follow-ons) · group role-play (with AI examiner) ·
 multi-tenancy and other universities · payments/pricing · progress dashboards, multi-attempt
-trends, mobile · examiner expert-validation · specific B2B deal shape.
+trends, mobile · Type-B AI case generation · standalone worked-examples library · examiner
+expert-validation · specific B2B deal shape.
+*(Per CR1 the Examination / Investigation / Management phases are no longer deferred — they are
+part of the MVP flagship station, built end-to-end.)*
 
 **Anti-scope-creep contract:** only 🟢 is resourced. 🔵 and ⚪ are recorded, not built. Moving
 anything up a tier is a deliberate decision, never a drift.

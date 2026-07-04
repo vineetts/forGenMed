@@ -243,8 +243,10 @@ model_answer:
 ## 8. What Claude Code builds around this
 - A **loader + schema validator** (fails loudly on malformed cases).
 - A **seed script** turning these YAML files into DB rows (DESIGN 3).
-- The **9 UWA PDFs** become the first 9 case files, authored to this format (parallel track to
-  the engine build — you can start now).
+- **Flagship-first (CR3):** the **Aboriginal Health (ARF)** case worked above is the **seeded
+  flagship reference** — the one complete case built and validated end-to-end first. The other UWA
+  PDFs become follow-on case files **after** the E2E loop is proven, authored cheaply to this same
+  format (they stay ⚪ Deferred until then — OVERVIEW §7). <!-- CR3-CASE | see DECISION_LEDGER CR3 | 2026-07-01 -->
 
 ## 9. Resolved authoring decisions
 - **AQ1 — Images: in-repo, relative path. ✔ DECIDED.**

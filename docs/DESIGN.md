@@ -200,17 +200,20 @@ score_feedback   id, score_id, user_id, rating(fair|unfair),
 ## DESIGN 4 — Phase state machine
 
 ### Principle
-A station is an ordered walk through the phases *that case declares*. v1.0 lights up only `Hx`;
-later versions enable `Ex`/`Ix`/`Mx`. A case with `['Hx','Mx']` simply skips `Ex`.
+<!-- CR1-DESIGN | see DECISION_LEDGER CR1 | 2026-07-01 -->
+A station is an ordered walk through the phases *that case declares*. Per **CR1**, the MVP runs
+**all** of the flagship station's declared phases end-to-end (not Hx-only): the machine walks
+every phase in `case.station_phases` in order. A case with `['Hx','Mx']` simply skips `Ex`; a
+case with `['Hx','Ex','Ix','Mx']` runs all four.
 
 ### States
 ```
 BRIEFING → (start) → PHASE[i] → (advance) → PHASE[i+1] → ... → SCORING → DEBRIEF
 ```
 - `PHASE[i]` is one of Hx / Ex / Ix / Mx, taken in order from `case.station_phases`.
-- **v1.0:** the machine runs only the `Hx` phase, then → SCORING (Hx-section rubric only).
-- **v1.1+:** enable subsequent phases; each phase has its own interaction + its own rubric
-  section scored.
+- **MVP (CR1):** the machine runs **every declared phase** of the flagship station in order, then
+  → SCORING over the full multi-phase transcript. Each phase has its own interaction + its own
+  rubric section scored. *(Supersedes the earlier "v1.0 = Hx-only" staging.)*
 
 ### Per-phase interaction models (design intent)
 | Phase | Student does | System does | Scored on |
@@ -223,9 +226,35 @@ BRIEFING → (start) → PHASE[i] → (advance) → PHASE[i+1] → ... → SCORI
 ### Transition rules
 - Timer runs across the whole station (per the case time limit), not per phase.
 - Advancing is student-initiated ("I've finished my history") or timer-forced.
-- SCORING runs once, over the full transcript, scoring only the sections whose phases were
-  active. (v1.0 → only Hx present → only Hx scored + a global.)
+- SCORING runs once, over the full transcript, scoring every section whose phase was active.
+  (MVP flagship → all declared phases present → every section scored + Empathy + Global.)
 - Non-destructive timer expiry (auto-advance/score, never lose the transcript).
+
+---
+
+## DESIGN 5 — AI key source (managed | BYO)
+<!-- CR2-DESIGN | see DECISION_LEDGER CR2 | 2026-07-01 -->
+
+### Principle
+Per **CR2**, both AI call paths (Haiku patient, Sonnet examiner) resolve their Anthropic key
+through a single **key-source abstraction** — `managed | byo`. **Managed** (a server-side platform
+key) is the default and the only path a student needs; **BYO** (a user-supplied key) is an opt-in
+escape valve for scale and power users. The seam is built now so BYO is a config switch later, not
+a retrofit.
+
+### Contract
+- `resolveKey(user) → { source: 'managed' | 'byo', apiKey }`, consulted at call time by the
+  patient and examiner clients (the mock seam short-circuits both when `MOCK_AI`).
+- **Managed is the default** whenever the user has no stored key or the deployment forces managed.
+- **BYO keys are handled server-side only** — supplied over an authenticated action, stored
+  server-side (encrypted at rest), **never sent to the client, never logged, never echoed in any
+  response** (mirrors NFR-SEC-05).
+- Model routing (Haiku/Sonnet) and prompt caching are unchanged by key source — only the
+  credential differs.
+
+### Why an abstraction now
+BYO is cheap to keep as a seam and expensive to retrofit through two call paths and the data model
+later. Access-first ⇒ managed default; BYO never forced on students.
 
 ---
 
