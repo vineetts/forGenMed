@@ -92,16 +92,24 @@ Do NOT duplicate change history into individual docs.
 
 ### 8.1 Build-time decisions log (`BD-n`)
 Not every decision needs a CR-scale impact assessment. **Smaller build-time decisions** — defaults
-chosen, features deferred, workarounds, "revisit before release" items — are logged as **`BD-n`
+chosen, features deferred, workarounds, "revisit before release X" items — are logged as **`BD-n`
 entries in `docs/DECISION_LEDGER.md`** (the "Build-time decisions log" section). You MUST:
 1. **Log every non-trivial decision as it is made.** Anything you'd want a future session (or the
    user) to be able to look up later — defaults picked, alternatives rejected, deferrals with a
    revisit trigger — gets a `BD-n` entry the moment it's decided. Do not batch or defer logging.
-2. **Set status accurately.** `resolved` (decided, done) · `open` (still needs a decision) ·
-   `deferred-revisit(trigger)` (decided *for now* but MUST be reopened when the trigger fires).
-3. **Every `deferred-revisit` entry is a pre-release checkpoint.** Before onboarding real students
-   to the alpha, run `grep -n "deferred-revisit" docs/DECISION_LEDGER.md` and reopen each hit with
-   the user. Also reconcile any `open` entries before flipping the alpha on.
+2. **Set status AND milestone accurately.**
+   - `status`: `resolved` (decided, done) · `open` (still needs a decision) ·
+     `deferred-revisit(trigger)` (decided *for now* but MUST be reopened when the trigger fires).
+   - `milestone` — the release/stage at which the decision must be made or re-examined:
+     `this-build` · `pre-alpha` (before the 5–10-student closed alpha) · `post-alpha` (after the
+     ~50-attempt alpha review) · `pre-B2B` (before the UWA institutional-licence conversation) ·
+     `pre-multi-uni` (before expanding beyond UWA) · `long-term` (vision, no fixed timeline).
+3. **Every milestone is a review gate.** Before crossing a milestone, `grep` the ledger for
+   `milestone: <name>` (and `deferred-revisit`) and reopen each hit with the user. In particular:
+   - Before the alpha flips on for real students: review every `milestone: pre-alpha` entry.
+   - After the alpha's ~50-attempt review: review every `milestone: post-alpha` entry.
+   - Before opening the B2B conversation: review every `milestone: pre-B2B` entry.
+   - Before expanding beyond UWA: review every `milestone: pre-multi-uni` entry.
 4. Keep entries terse (decision · why · trigger to revisit if any). BDs are additive; do not delete.
 
 ## 9. First-run task

@@ -75,8 +75,11 @@ escape-valve for scale (see DESIGN 5). Never forced on students; keys stay serve
    against the exact full UWA rubric as data (per-section + Empathy + Global + gates). <!-- CR1-ROAD | see DECISION_LEDGER CR1 | 2026-07-01 -->
 3. Add disclaimer + closed-beta Terms/Privacy.
 4. **Pre-alpha-release review** — before onboarding the 5–10 students, walk every
-   `deferred-revisit` entry in `docs/DECISION_LEDGER.md` (BD-log) with the user and reopen each
-   (`grep -n "deferred-revisit" docs/DECISION_LEDGER.md`). See CLAUDE.md §8.1.
+   `milestone: pre-alpha` entry (and any `deferred-revisit`) in `docs/DECISION_LEDGER.md` (BD-log)
+   with the user and reopen each:
+   `grep -En "milestone: pre-alpha|deferred-revisit\\(before alpha" docs/DECISION_LEDGER.md`.
+   See CLAUDE.md §8.1. Future release gates (post-alpha, pre-B2B, pre-multi-uni) use the same
+   pattern with their respective milestone tag.
 5. Recruit 5–10 UWA final-years; set Clerk allowlist.
 6. Only after the E2E loop works: author follow-on cases as cheap YAML (per CR3).
 
