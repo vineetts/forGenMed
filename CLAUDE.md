@@ -13,15 +13,17 @@ consults an AI patient and is marked by an AI examiner against UWA's exact rubri
 ## 2. Doc reading order (read before building)
 1. **docs/OVERVIEW.md** — direction & strategy (authoritative on "why/what").
 2. **docs/REQUIREMENTS.md** — product FR/NFR, phase-tagged (what to build).
-3. **docs/ROADMAP.md** — phase schedule (v1.0 History → v1.3 full integrated station).
+3. **docs/ROADMAP.md** — build path (one complete flagship station end-to-end, then follow-on cases).
 4. **docs/DESIGN.md** — technical design for the hard parts (rubric, examiner, data model, phases, BYO-key).
 5. **docs/CASE_FORMAT.md** — the case file schema + a worked UWA case.
 6. **docs/TEST_SPEC.md** — the test strategy you MUST apply (see §4).
 7. **docs/HISTORY.md** — frozen delivery log (context only; do not append).
 
 ## 3. Build rules (non-negotiable)
-- **Build only 🟢 MVP scope** (OVERVIEW §7). v1.0 = History phase only.
-- **Later phases (Ex/Ix/Mx) are SCHEDULED (v1.1–v1.3), not cut** — build v1.0 so they slot in.
+- **Build only 🟢 MVP scope** (OVERVIEW §7). Per **CR1**, the MVP is **one complete flagship
+  station (Aboriginal Health) scored end-to-end across all its declared phases** — not History-only.
+- **All declared phases (Hx/Ex/Ix/Mx) are IN the MVP flagship (CR1)** — built end-to-end in one
+  station, not staged over v1.1–v1.3.
 - **UWA rubric = exact, as DATA** (JSONB), never hardcoded in scoring logic.
 - **AI routing:** Haiku patient · Sonnet examiner · prompt caching. Managed key by default;
   **BYO-key path supported as optional** (see DESIGN — keep the seam, don't force it on students).
@@ -36,7 +38,7 @@ Read **docs/TEST_SPEC.md** and implement it. Specifically:
   - on push (any branch): run UNIT + INTEGRATION (blocking)
   - on PR → main: add ACCEPTANCE (FR)
   - on release / pre-deploy: add NFR gates (cost, privacy, deploy, latency)
-- **Do not merge to `main` if any v1.0 gate test is red** (TEST_SPEC §5).
+- **Do not merge to `main` if any MVP flagship gate test is red** (TEST_SPEC §5).
 - You also **derive and write the UNIT + INTEGRATION tests** yourself, grounded in the real code,
   as part of your implementation plan. TEST_SPEC defines the ACCEPTANCE/NFR layer; you fill the rest.
 
