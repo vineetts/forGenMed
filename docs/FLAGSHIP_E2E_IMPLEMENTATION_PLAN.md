@@ -222,8 +222,19 @@ Additive forward-only migration for `scores.gates`; no destructive reset. Gate c
 CR/Mx probe phrasing are clinical → **clinician sign-off before real students** (CLAUDE.md §10
 safety note); engine build proceeds in parallel with placeholder/authored-draft content.
 
-## 10. Confirmations sought
-DP-1 (CR = examiner-probe phase) · DP-2 (scripted probes for MVP) · DP-3 (build gates engine +
-author draft ARF gates, clinician sign-off flagged) · DP-4 (single sync end-of-station scoring) ·
-DP-5 (CR2 seam + minimal BYO UI, or seam + managed-only) · DP-6 (additive migration). On approval I
-build in the §5 order, each step green, no merge to `main` without your explicit go-ahead.
+## 10. Confirmed decisions (logged in DECISION_LEDGER `BD-n`)
+- **BD-1 (DP-1)** — CR & Mx = scripted examiner-probe phases · **resolved**.
+- **BD-2 (DP-2)** — Probes scripted, not conversational · **deferred-revisit(post-MVP)**.
+- **BD-3 (DP-3)** — Gates engine + full test strategy in MVP; clinician sign-off on gate *content*
+  deferred to pre-B2B · **resolved (engine); deferred-revisit (content)**.
+- **BD-4 (DP-4)** — Single sync Sonnet call at end of station · **resolved**.
+- **BD-5 (DP-5)** — CR2 seam + managed default; BYO entry UI NOT built · **resolved (seam)**.
+- **BD-6** — Alpha runs on the user's Anthropic key; BYO entry deferred · **deferred-revisit(before
+  alpha release)**.
+- **BD-7 (DP-6)** — Destructive migration permitted (dummy data); build only *needs* additive
+  (`scores.gates`) so no destructive reset planned · **resolved**.
+
+Any new decision made during the build is logged as another `BD-n` in the ledger per CLAUDE.md §8.1.
+Every `deferred-revisit` is a hard checkpoint at the pre-alpha-release review.
+
+On approval I build in the §5 order, each step green, no merge to `main` without your explicit go-ahead.

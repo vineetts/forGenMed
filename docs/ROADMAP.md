@@ -74,8 +74,11 @@ escape-valve for scale (see DESIGN 5). Never forced on students; keys stay serve
 2. Build the flagship (Aboriginal Health) **end-to-end across all its declared phases**, scored
    against the exact full UWA rubric as data (per-section + Empathy + Global + gates). <!-- CR1-ROAD | see DECISION_LEDGER CR1 | 2026-07-01 -->
 3. Add disclaimer + closed-beta Terms/Privacy.
-4. Recruit 5–10 UWA final-years; set Clerk allowlist.
-5. Only after the E2E loop works: author follow-on cases as cheap YAML (per CR3).
+4. **Pre-alpha-release review** — before onboarding the 5–10 students, walk every
+   `deferred-revisit` entry in `docs/DECISION_LEDGER.md` (BD-log) with the user and reopen each
+   (`grep -n "deferred-revisit" docs/DECISION_LEDGER.md`). See CLAUDE.md §8.1.
+5. Recruit 5–10 UWA final-years; set Clerk allowlist.
+6. Only after the E2E loop works: author follow-on cases as cheap YAML (per CR3).
 
 ---
 

@@ -98,3 +98,67 @@ CR3-BUILD  → content + proof  — the ONE flagship case (Aboriginal Health) is
                                 E2E (rides on CR1-BUILD); no additional cases added before then   [ ]
 ```
 *Realised alongside the CR1 flagship build.*
+
+---
+
+## Build-time decisions log (`BD-n`) — review before alpha release
+
+> **Purpose:** small build-time decisions that don't warrant a full CR (no doc-propagation impact
+> map) but still need to be recorded so they can be **reviewed before the alpha release** to the
+> 5–10 UWA students. Every `deferred-revisit` entry MUST be revisited at the pre-release gate; every
+> `resolved` entry documents what was decided and why. **See CLAUDE.md §11.**
+>
+> **Format:** `BD-n · title · date · status: resolved | open | deferred-revisit(trigger)`.
+> On resolution, note the outcome and (if applicable) what triggers a future revisit.
+>
+> **Pre-release review gate (must complete before onboarding real students):**
+> `grep -n "deferred-revisit" docs/DECISION_LEDGER.md` → each hit is a decision to reopen with
+> the user before flipping the alpha on.
+
+### BD-1 · CR & Mx = scripted examiner-probe phases (DP-1) · 2026-07-04 · resolved
+**Decision:** CR and Mx run as scripted examiner-probe phases: the runner presents the authored
+`examiner.questions` for that phase; the student answers free text; answers are persisted as
+`transcript_turns` stamped with the phase; the single end-of-station Sonnet call scores them against
+the phase's rubric section using `questions[].model` as the marking key.
+**Why:** deterministic, cheap, testable; matches how the case YAML already splits Q1 (CR) / Q2 (Mx).
+
+### BD-2 · CR/Mx probes stay scripted, not conversational (DP-2) · 2026-07-04 · deferred-revisit(post-MVP)
+**Decision:** No conversational LLM examiner follow-ups in the MVP.
+**Trigger to revisit:** post-MVP student feedback — if AT-EXAM debriefs are consistently marked
+"unfair" for missing "the examiner would have asked a follow-up", reconsider.
+
+### BD-3 · Gates engine end-to-end + full test strategy; clinician sign-off on gate CONTENT deferred (DP-3) · 2026-07-04 · resolved (engine); deferred-revisit (content)
+**Decision:** Build the must-pass / critical-error gates feature end-to-end (schema → prompt →
+scoring → mock → persistence → scorecard) with UNIT + INTEGRATION + ACCEPTANCE + NFR tests per
+TEST_SPEC §4. For the alpha, gate *content* for ARF is AI-drafted from case ground truth (no
+clinician sign-off yet); engine ships regardless.
+**Trigger to revisit (content):** pre-B2B / any real-student use beyond the closed alpha — gate
+content requires clinician review before it drives high-stakes feedback.
+
+### BD-4 · Single sync Sonnet scoring call at end of station (DP-4) · 2026-07-04 · resolved
+**Decision:** One end-of-station Sonnet call over the full multi-phase transcript (not per-phase).
+Re-measure per-attempt cost on a full [Hx,CR,Mx] run (NFR-COST-03) and confirm within envelope.
+**Trigger to revisit:** NFR-COST-03 fails → consider batch API (~50% cheaper) or partial per-phase
+scoring.
+
+### BD-5 · CR2 = `resolveKey` seam + managed default; BYO entry UI NOT built for MVP (DP-5) · 2026-07-04 · resolved (seam); see BD-6 (BYO)
+**Decision:** Build `src/lib/key-source.ts` (`resolveKey(userId) → { source, apiKey }`); both AI
+paths consume it; managed default returns `env.ANTHROPIC_API_KEY`. No BYO settings UI, no BYO
+storage table, no BYO submit action in this build. CR2's BUILD-gate satisfaction is the seam +
+managed default working end-to-end + NT-BYOKEY(a) green + a UNIT test on the `byo` branch using a
+stub credential.
+
+### BD-6 · BYO key entry deferred; alpha runs on the user's Anthropic key · 2026-07-04 · deferred-revisit(before alpha release)
+**Decision:** The 5–10-student alpha runs on the user's own Anthropic key held server-side as the
+managed key (BD-5). BYO end-user entry is not built.
+**Trigger to revisit:** **BEFORE onboarding the 5–10 alpha students** — confirm cost expectations on
+the user's key with real usage, and decide whether BYO entry ships with the alpha or stays deferred
+past it. **This entry is a hard checkpoint at the pre-release gate.**
+
+### BD-7 · Destructive migration permitted; data is dummy (DP-6) · 2026-07-04 · resolved
+**Decision:** Destructive migrations are permitted during the flagship-E2E build because current DB
+contents are dummy/demo data only. In practice this build only needs an **additive** migration
+(`scores.gates` + `must_pass`); no destructive reset is *planned*, but I'm not blocked from one if a
+cleaner schema is easier than migrating dummy rows.
+**Trigger to revisit:** the moment the DB holds any real (non-demo) student attempts — flip to
+additive-only from that point onwards. This entry becomes a hard checkpoint at the pre-release gate.
