@@ -1,11 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { requireUser } from "../lib/auth";
 import { db, attempts, transcriptTurns } from "../lib/db";
-import { getAttemptWithCase } from "../server/attempts";
-import { isExpired, nextPhase } from "../server/phase";
+import { getAttemptWithCase, nextTurnNo } from "../server/attempts";
+import { isExpired, nextPhase, questionsForPhase } from "../server/phase";
 import { finishAttemptAction } from "./finish-attempt";
 
 /**
@@ -46,42 +46,52 @@ export async function advanceAttemptAction(attemptId: string) {
     return;
   }
 
-  // --- Inject examination-findings as a system turn (idempotent) ---
-  // Currently only "after_history" reveal is authored for the flagship. Other
-  // reveal semantics (interactive Ex-request loops, Ix images) land in later
-  // build steps (BD-15).
-  const findings = data.case.progressionCards?.examination_findings;
-  if (current === "Hx" && findings?.reveal === "after_history") {
-    const existing = await db
-      .select({ id: transcriptTurns.id })
-      .from(transcriptTurns)
-      .where(
-        and(
-          eq(transcriptTurns.attemptId, attemptId),
-          eq(transcriptTurns.phase, next),
-          eq(transcriptTurns.role, "system"),
-        ),
-      )
-      .limit(1);
+  // --- Collect system-content injects for entering `next` (idempotent) ---
+  // Findings-reveal at the Hx boundary + examiner questions for `next`. The
+  // whole block is guarded by "any system turn for phase=next already?" —
+  // if yes, we've already run this boundary and skip. Simple, safe for MVP;
+  // partial-insert-after-crash is a rare edge only fixable by a maintenance
+  // action (not blocking).
+  const existingSystem = await db
+    .select({ id: transcriptTurns.id })
+    .from(transcriptTurns)
+    .where(
+      and(
+        eq(transcriptTurns.attemptId, attemptId),
+        eq(transcriptTurns.phase, next),
+        eq(transcriptTurns.role, "system"),
+      ),
+    )
+    .limit(1);
 
-    if (existing.length === 0) {
-      const [last] = await db
-        .select({ turnNo: transcriptTurns.turnNo })
-        .from(transcriptTurns)
-        .where(eq(transcriptTurns.attemptId, attemptId))
-        .orderBy(desc(transcriptTurns.turnNo))
-        .limit(1);
-      const nextTurnNo = (last?.turnNo ?? 0) + 1;
+  if (existingSystem.length === 0) {
+    const injects: string[] = [];
+
+    // 1. Findings reveal (currently only after_history semantics — BD-15).
+    const findings = data.case.progressionCards?.examination_findings;
+    if (current === "Hx" && findings?.reveal === "after_history") {
+      injects.push(findings.text);
+    }
+
+    // 2. Examiner probe question(s) for the phase we're entering (BD-1).
+    for (const q of questionsForPhase(data.case.examinerScript, next)) {
+      injects.push(q.q);
+    }
+
+    let n = await nextTurnNo(attemptId);
+    for (const content of injects) {
       try {
         await db.insert(transcriptTurns).values({
           attemptId,
           phase: next,
-          turnNo: nextTurnNo,
+          turnNo: n,
           role: "system",
-          content: findings.text,
+          content,
         });
+        n++;
       } catch {
-        // UNIQUE(attempt_id, turn_no) lost a race — the other writer wins.
+        // UNIQUE(attempt_id, turn_no) lost a race — refresh and continue.
+        n = await nextTurnNo(attemptId);
       }
     }
   }

@@ -35,13 +35,25 @@ const PatientSchema = z.object({
   never_reveal_unprompted: z.array(z.string().min(1)).min(1),
 });
 
+const ExaminerQuestionSchema = z.object({
+  q: z.string().min(1),
+  model: z.array(z.string().min(1)).min(1),
+  /**
+   * Optional phase code (e.g. "CR", "Mx") this question belongs to. When
+   * present, the runner surfaces the question only while `attempts.current_phase`
+   * equals this value. When absent, the question is unphased (legacy /
+   * whole-station examiner Q&A); the runner treats it as trailing content.
+   */
+  phase: z.string().min(1).optional(),
+});
+
 const ExaminerSchema = z.object({
   findings_release: z.string().optional(),
-  questions: z
-    .array(z.object({ q: z.string().min(1), model: z.array(z.string().min(1)).min(1) }))
-    .min(1),
+  questions: z.array(ExaminerQuestionSchema).min(1),
   ground_truth_diagnosis: z.string().min(1),
 });
+
+export type ExaminerQuestion = z.infer<typeof ExaminerQuestionSchema>;
 
 const ProgressionCardSchema = z.object({
   reveal: z.string().min(1),

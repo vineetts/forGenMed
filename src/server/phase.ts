@@ -1,4 +1,4 @@
-import type { cases } from "../../drizzle/schema";
+import type { cases, ExaminerScript, ExaminerQuestion } from "../../drizzle/schema";
 import { EXECUTABLE_PHASES } from "../../content/cases/_schema";
 
 /* ============================================================================
@@ -35,4 +35,17 @@ export function deadline(startedAt: Date, timeLimitMin: number): Date {
 
 export function isExpired(startedAt: Date, timeLimitMin: number, now = new Date()): boolean {
   return now.getTime() >= deadline(startedAt, timeLimitMin).getTime();
+}
+
+/**
+ * Questions the examiner asks during a given phase (BD-1 — scripted probes).
+ * Selects `examiner.questions[]` entries whose `phase` matches. Questions
+ * without a `phase` field are unphased — treated as post-station wrap-up,
+ * not surfaced by the phase runner.
+ */
+export function questionsForPhase(
+  examinerScript: ExaminerScript,
+  phase: string,
+): ExaminerQuestion[] {
+  return examinerScript.questions.filter((q) => q.phase === phase);
 }

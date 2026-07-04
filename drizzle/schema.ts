@@ -210,9 +210,10 @@ export type PatientScript = {
 };
 
 /* ---- CASE_FORMAT §3: examiner script ---- */
+export type ExaminerQuestion = { q: string; model: string[]; phase?: string };
 export type ExaminerScript = {
   findings_release?: string;
-  questions: { q: string; model: string[] }[];
+  questions: ExaminerQuestion[];
   ground_truth_diagnosis: string;
 };
 

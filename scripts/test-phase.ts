@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { EXECUTABLE_PHASES } from "../content/cases/_schema";
-import { firstPhase, nextPhase, runnablePhases } from "../src/server/phase";
+import type { ExaminerScript } from "../drizzle/schema";
+import { firstPhase, nextPhase, questionsForPhase, runnablePhases } from "../src/server/phase";
 
 /* Unit checks for the phase state machine (DESIGN 4) — pnpm test:unit.
  * Verifies: CR1 widened the executable set so the flagship [Hx,CR,Mx] walks
@@ -35,4 +36,29 @@ assert.deepEqual(runnablePhases(["Hx"]), ["Hx"]);
 assert.equal(firstPhase(["Hx"]), "Hx");
 assert.equal(nextPhase(["Hx"], "Hx"), null);
 
-console.log("phase state machine ✅ (executable-set widened · flagship walks Hx→CR→Mx→terminal)");
+// --- questionsForPhase — BD-1 scripted examiner-probe routing ---
+const script: ExaminerScript = {
+  findings_release: "after_history",
+  ground_truth_diagnosis: "ARF",
+  questions: [
+    { q: "Most likely diagnosis + 2 differentials?", phase: "CR", model: ["ARF"] },
+    { q: "This is likely ARF — how will you manage?", phase: "Mx", model: ["Admit"] },
+    { q: "A trailing wrap-up (unphased legacy)", model: ["end"] },
+  ],
+};
+assert.deepEqual(
+  questionsForPhase(script, "CR").map((q) => q.q),
+  ["Most likely diagnosis + 2 differentials?"],
+);
+assert.deepEqual(
+  questionsForPhase(script, "Mx").map((q) => q.q),
+  ["This is likely ARF — how will you manage?"],
+);
+// Unphased entries are NOT surfaced in Hx (they're post-station legacy).
+assert.deepEqual(questionsForPhase(script, "Hx"), []);
+// Unknown phase yields empty (no runtime error).
+assert.deepEqual(questionsForPhase(script, "XX"), []);
+
+console.log(
+  "phase state machine ✅ (executable-set widened · flagship walks Hx→CR→Mx→terminal · questionsForPhase routes CR/Mx probes)",
+);

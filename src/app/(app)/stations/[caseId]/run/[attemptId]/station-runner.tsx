@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowRight, Clock, Loader2, Send, Square, User } from "lucide-react";
+import { ArrowRight, ClipboardList, Clock, Loader2, Send, Square, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn, formatDuration } from "@/lib/utils";
 import { advanceAttemptAction } from "@/actions/advance-attempt";
 import { finishAttemptAction } from "@/actions/finish-attempt";
+import { ExaminerQaPanel } from "./examiner-qa-panel";
 
 type Turn = { turnNo: number; role: "student" | "patient" | "system"; content: string };
 
@@ -17,6 +18,10 @@ export interface StationRunnerProps {
   phase: string;
   /** Next runnable phase, or `null` if the current phase is terminal (button → finish). */
   nextPhase: string | null;
+  /** Examiner probe questions surfaced during the current phase (CR/Mx). Empty during Hx. */
+  questions: { q: string; model: string[] }[];
+  /** Number of student turns already stamped with `phase` (drives QA-panel answered-state). */
+  answersSoFar: number;
   persona: { name: string; role: string; manner: string };
   setting: string;
   deadlineIso: string;
@@ -184,39 +189,50 @@ export function StationRunner(props: StationRunnerProps) {
 
       <div className="border-t bg-background">
         <div className="container py-3 max-w-3xl">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              send();
-            }}
-            className="flex gap-2 items-end"
-          >
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send();
-                }
+          {isHx ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
               }}
-              placeholder={
-                isHx
-                  ? `Speak to ${props.persona.name}… (Enter to send)`
-                  : `Examiner probes for ${props.phase} — the answer UI arrives shortly. Click Continue to proceed.`
-              }
-              disabled={!isHx || streaming || remaining <= 0 || pending}
-              rows={2}
-              className="resize-none flex-1"
-            />
-            <Button
-              type="submit"
-              size="lg"
-              disabled={!isHx || !input.trim() || streaming || remaining <= 0 || pending}
+              className="flex gap-2 items-end"
             >
-              {streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
-          </form>
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                placeholder={`Speak to ${props.persona.name}… (Enter to send)`}
+                disabled={streaming || remaining <= 0 || pending}
+                rows={2}
+                className="resize-none flex-1"
+              />
+              <Button
+                type="submit"
+                size="lg"
+                disabled={!input.trim() || streaming || remaining <= 0 || pending}
+              >
+                {streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </Button>
+            </form>
+          ) : props.questions.length > 0 ? (
+            <ExaminerQaPanel
+              attemptId={props.attemptId}
+              phase={props.phase}
+              questions={props.questions}
+              answersSoFar={props.answersSoFar}
+              disabled={remaining <= 0 || pending}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground py-3 text-center">
+              No examiner probes authored for phase &ldquo;{props.phase}&rdquo;. Click Continue above to
+              proceed.
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -232,6 +248,7 @@ function Bubble({
   personaName: string;
   streaming: boolean;
 }) {
+  if (turn.role === "system") return <SystemCard turn={turn} />;
   const isStudent = turn.role === "student";
   return (
     <div className={cn("flex flex-col gap-1", isStudent ? "items-end" : "items-start")}>
@@ -245,6 +262,28 @@ function Bubble({
         )}
       >
         {turn.content || (streaming && <Dots />)}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * System turns carry either examination-findings text (injected at the Hx
+ * boundary) or the examiner's next probe question. They render as a distinct
+ * card so they don't read as "patient said this" (the Bubble labelling
+ * confusion the plan's G4 flagged).
+ */
+function SystemCard({ turn }: { turn: Turn }) {
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 max-w-[95%] mx-auto">
+      <div className="flex items-start gap-2">
+        <ClipboardList className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+        <div className="text-sm leading-relaxed whitespace-pre-line">
+          <div className="text-xs uppercase tracking-wider text-primary/80 mb-1">
+            T{turn.turnNo} · Examiner
+          </div>
+          {turn.content}
+        </div>
       </div>
     </div>
   );
