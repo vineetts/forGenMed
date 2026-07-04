@@ -11,8 +11,14 @@ import { SCALE_LABELS } from "../../drizzle/schema";
  *    vary across real UWA sheets and must not block seeding (D-1/D-3).
  * ========================================================================== */
 
-/** Phases the engine has interaction models for today (v1.0: history only). */
-export const EXECUTABLE_PHASES = ["Hx"] as const;
+/**
+ * Phases the engine can walk end-to-end (CR1: the MVP flagship runs every
+ * declared phase). Interaction fidelity per phase is filled in progressively
+ * across the E2E build steps — the state machine walks all of them from
+ * step 1; CR/Mx get their examiner-probe UI in step 2; findings-reveal + gates
+ * follow. See docs/FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md.
+ */
+export const EXECUTABLE_PHASES = ["Hx", "Ex", "Ix", "CR", "Mx"] as const;
 
 const PersonaSchema = z.object({
   name: z.string().min(1),
@@ -130,7 +136,7 @@ export function lintCase(c: CaseFile): string[] {
   );
   if (executable.length === 0) {
     warnings.push(
-      `no executable phase in station_phases (${c.station_phases.join(", ")}) — v1.0 runs [${EXECUTABLE_PHASES.join(", ")}] only; this case cannot be started`
+      `no executable phase in station_phases (${c.station_phases.join(", ")}) — engine executes [${EXECUTABLE_PHASES.join(", ")}]; this case cannot be started`
     );
   }
 

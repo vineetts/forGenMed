@@ -28,7 +28,6 @@ export default async function BriefingPage({ params }: { params: Promise<{ id: s
           {caseRow.stationPhases.map((p) => (
             <Badge key={p} variant={runnable.includes(p) ? "default" : "outline"}>
               {p}
-              {!runnable.includes(p) && " (soon)"}
             </Badge>
           ))}
         </div>
@@ -71,12 +70,12 @@ export default async function BriefingPage({ params }: { params: Promise<{ id: s
         <Button type="submit" size="lg" className="w-full" disabled={!startable}>
           {startable
             ? `Start station — ${caseRow.timeLimitMin} minutes`
-            : "This case's phases aren't available in this version yet"}
+            : "This case declares no phase the engine can run"}
         </Button>
       </form>
       <p className="text-xs text-muted-foreground mt-3">
-        v1.0 runs the history phase. Later phases ({caseRow.stationPhases.filter((p) => !runnable.includes(p)).join(", ") || "—"})
-        light up in future versions — this case is never truncated, phases are added.
+        You will walk each phase in order — {caseRow.stationPhases.join(" → ")} — and be scored
+        end-to-end against the exact UWA rubric at the finish.
       </p>
     </div>
   );

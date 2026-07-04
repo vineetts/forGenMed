@@ -22,8 +22,13 @@ const rubric: CaseRubric = {
   global: { code: "GS", weight: 0.3, scale: "0-6", half_marks: false },
 };
 
-// v1.0: only Hx ran → only Hx is active (D-1)
+// Only sections whose phase ran are active.
 assert.deepEqual(activeSections(rubric, ["Hx"]).map((s) => s.code), ["Hx"]);
+// CR1 flagship: all three sections active when all phases ran.
+assert.deepEqual(
+  activeSections(rubric, ["Hx", "CR", "Mx"]).map((s) => s.code),
+  ["Hx", "CR", "Mx"],
+);
 
 const sections: ScoredSection[] = [
   { code: "Hx", criteria: [{ id: "1.1", mark: "ME", evidence_turns: [2], missed: [], comment: "" }], section_overall: { mark: "ME", rationale: "" } },
@@ -44,4 +49,37 @@ const perfect = weightedTotal(
 );
 assert.ok(Math.abs(perfect - 1) < 1e-9, `perfect run should be 1.0, got ${perfect}`);
 
-console.log("scoring math ✅ (label map, active-phase filter, D-3 normalisation)");
+// CR1 flagship: perfect [Hx,CR,Mx] run also normalises to 1.0 (all sections + ES + GS).
+const flagshipSections: ScoredSection[] = ["Hx", "CR", "Mx"].map((c) => ({
+  code: c,
+  criteria: [],
+  section_overall: { mark: "E" as const, rationale: "" },
+}));
+const flagshipPerfect = weightedTotal(
+  rubric,
+  flagshipSections,
+  { mark: "E", rationale: "", inferred: true },
+  { score: 6, rationale: "" },
+  ["Hx", "CR", "Mx"],
+);
+assert.ok(
+  Math.abs(flagshipPerfect - 1) < 1e-9,
+  `flagship perfect run should be 1.0, got ${flagshipPerfect}`,
+);
+
+// Poor run (all PD, GS 0) → 0. Both sanity endpoints hit.
+const zeroSections: ScoredSection[] = ["Hx", "CR", "Mx"].map((c) => ({
+  code: c,
+  criteria: [],
+  section_overall: { mark: "PD" as const, rationale: "" },
+}));
+const zeroTotal = weightedTotal(
+  rubric,
+  zeroSections,
+  { mark: "PD", rationale: "", inferred: true },
+  { score: 0, rationale: "" },
+  ["Hx", "CR", "Mx"],
+);
+assert.ok(Math.abs(zeroTotal - 0) < 1e-9, `all-PD/GS0 should be 0.0, got ${zeroTotal}`);
+
+console.log("scoring math ✅ (label map · active-phase filter · D-3 normalisation · [Hx,CR,Mx] flagship)");

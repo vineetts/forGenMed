@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Clock, Loader2, Send, Square, User } from "lucide-react";
+import { ArrowRight, Clock, Loader2, Send, Square, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatDuration } from "@/lib/utils";
+import { advanceAttemptAction } from "@/actions/advance-attempt";
 import { finishAttemptAction } from "@/actions/finish-attempt";
 
 type Turn = { turnNo: number; role: "student" | "patient" | "system"; content: string };
@@ -14,6 +15,8 @@ type Turn = { turnNo: number; role: "student" | "patient" | "system"; content: s
 export interface StationRunnerProps {
   attemptId: string;
   phase: string;
+  /** Next runnable phase, or `null` if the current phase is terminal (button → finish). */
+  nextPhase: string | null;
   persona: { name: string; role: string; manner: string };
   setting: string;
   deadlineIso: string;
@@ -24,14 +27,17 @@ export function StationRunner(props: StationRunnerProps) {
   const deadlineMs = new Date(props.deadlineIso).getTime();
   const total = Math.max(1, Math.round((deadlineMs - Date.now()) / 1000));
 
+  const isHx = props.phase === "Hx";
+  const canAdvance = props.nextPhase !== null;
+
   const [turns, setTurns] = useState<Turn[]>(props.initialTurns);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [remaining, setRemaining] = useState(
     Math.max(0, Math.round((deadlineMs - Date.now()) / 1000))
   );
-  const [finishing, startFinishing] = useTransition();
-  const finishedRef = useRef(false);
+  const [pending, startPending] = useTransition();
+  const submittedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // Station-wide countdown (IFR-PHASE-03); expiry forces a non-destructive finish.
@@ -41,7 +47,7 @@ export function StationRunner(props: StationRunnerProps) {
       setRemaining(left);
       if (left <= 0) {
         clearInterval(t);
-        handleFinish();
+        forceFinish();
       }
     }, 1000);
     return () => clearInterval(t);
@@ -52,17 +58,31 @@ export function StationRunner(props: StationRunnerProps) {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [turns, streaming]);
 
-  function handleFinish() {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    startFinishing(async () => {
+  // Timer expiry always ends the station regardless of phase.
+  function forceFinish() {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+    startPending(async () => {
       await finishAttemptAction(props.attemptId);
+    });
+  }
+
+  // The primary phase-button: advance to the next phase if one exists, else finish.
+  function handleAdvanceOrFinish() {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+    startPending(async () => {
+      if (canAdvance) {
+        await advanceAttemptAction(props.attemptId);
+      } else {
+        await finishAttemptAction(props.attemptId);
+      }
     });
   }
 
   async function send() {
     const text = input.trim();
-    if (!text || streaming || finishedRef.current || remaining <= 0) return;
+    if (!text || streaming || submittedRef.current || remaining <= 0 || !isHx) return;
     setInput("");
     setStreaming(true);
 
@@ -122,9 +142,20 @@ export function StationRunner(props: StationRunnerProps) {
           </div>
           <Progress value={pct} className={cn("flex-1 h-2", low && "[&>div]:bg-destructive")} />
           <Badge variant="secondary">Phase: {props.phase}</Badge>
-          <Button variant="destructive" size="sm" onClick={handleFinish} disabled={finishing}>
-            {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />}
-            I&apos;ve finished my history
+          <Button
+            variant={canAdvance ? "default" : "destructive"}
+            size="sm"
+            onClick={handleAdvanceOrFinish}
+            disabled={pending}
+          >
+            {pending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : canAdvance ? (
+              <ArrowRight className="h-4 w-4" />
+            ) : (
+              <Square className="h-4 w-4" />
+            )}
+            {canAdvance ? `Continue to ${props.nextPhase}` : "Finish station"}
           </Button>
         </div>
       </div>
@@ -169,12 +200,20 @@ export function StationRunner(props: StationRunnerProps) {
                   send();
                 }
               }}
-              placeholder={`Speak to ${props.persona.name}… (Enter to send)`}
-              disabled={streaming || remaining <= 0 || finishing}
+              placeholder={
+                isHx
+                  ? `Speak to ${props.persona.name}… (Enter to send)`
+                  : `Examiner probes for ${props.phase} — the answer UI arrives shortly. Click Continue to proceed.`
+              }
+              disabled={!isHx || streaming || remaining <= 0 || pending}
               rows={2}
               className="resize-none flex-1"
             />
-            <Button type="submit" size="lg" disabled={!input.trim() || streaming || remaining <= 0 || finishing}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={!isHx || !input.trim() || streaming || remaining <= 0 || pending}
+            >
               {streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
           </form>

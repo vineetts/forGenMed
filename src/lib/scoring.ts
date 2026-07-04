@@ -23,7 +23,7 @@ export function labelUnit(mark: ScaleLabel): number {
   return (LABEL_TO_NUM[mark] - 1) / 6;
 }
 
-/** Sections whose phase actually ran (v1.0: Hx only) — the only ones scored. */
+/** Sections whose phase actually ran — the only ones scored. */
 export function activeSections(rubric: CaseRubric, ranPhases: string[]): CaseRubric["sections"] {
   const ran = new Set(ranPhases);
   return rubric.sections.filter((s) => ran.has(s.code));

@@ -5,8 +5,7 @@ import { EXECUTABLE_PHASES } from "../../content/cases/_schema";
  * DESIGN 4 — phase state machine.
  * BRIEFING → PHASE[i] → … → SCORING → DEBRIEF
  * A station walks the phases its case declares, filtered to the phases the
- * engine can execute (v1.0: Hx only — D-1 resolution). Non-executable
- * declared phases (CR/Mx/…) are "not assessed in this phase" until v1.1+.
+ * engine can execute (widened in step 1 to include Ex/Ix/CR/Mx per CR1).
  * ========================================================================== */
 
 export type CaseRow = typeof cases.$inferSelect;

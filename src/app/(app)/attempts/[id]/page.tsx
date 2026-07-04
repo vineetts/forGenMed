@@ -34,7 +34,6 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
 
   const rubric = data.case.rubric;
   const ran = runnablePhases(data.case.stationPhases);
-  const notAssessed = data.case.stationPhases.filter((p) => !ran.includes(p));
   const turns = await getTranscript(id);
   const turnText = new Map(turns.map((t) => [t.turnNo, t.content] as const));
   const [existingFeedback] = await db
@@ -49,7 +48,6 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
         <h1 className="text-3xl font-bold">{data.case.title}</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           {data.case.specialty} · phases assessed: {ran.join(", ")}
-          {notAssessed.length > 0 && ` · not assessed in this version: ${notAssessed.join(", ")}`}
         </p>
       </div>
 
