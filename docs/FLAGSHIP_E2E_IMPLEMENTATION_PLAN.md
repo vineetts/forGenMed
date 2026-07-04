@@ -2,7 +2,7 @@
 
 **Status:** FOR REVIEW — **no code until approved** (per CLAUDE.md §5/§9).
 **Branch:** `docs/apply-CR1-3` → `claude/upbeat-bell-Jt4dU` · **Supersedes:** `docs/V1_IMPLEMENTATION_PLAN.md`
-(the Hx-only build) · **Authoritative inputs:** DECISION_LEDGER (CR1/CR2/CR3 `done`), DESIGN §2/§4/§5,
+(the Hx-only build) · **Authoritative inputs:** DECISION_LEDGER (CR1/CR2/CR3 `docs-synced`; build pending), DESIGN §2/§4/§5,
 CASE_FORMAT, REQUIREMENTS §5, TEST_SPEC (AT-EXAM, AT-STATION-E2E, NT-BYOKEY).
 **Grounding:** a file-by-file scan of the *actual* repo (not the old plan's intent). Key `file:line`
 references are inline.

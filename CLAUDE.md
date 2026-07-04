@@ -65,17 +65,27 @@ item from Deferred/Direction into Build-now is a scope change requiring explicit
 
 ## 8. Change control (correlation-ID mechanism)
 **docs/DECISION_LEDGER.md is AUTHORITATIVE.** Read it first. On any conflict with another doc, the
-ledger wins — follow it and flag the conflict.
+ledger wins — follow it and flag the conflict. The impact assessment's child IDs are the **docs that
+must stay in sync**; that list is a **floor, not a ceiling** — if a CR conflicts with any downstream
+doc NOT listed (including this file), the ledger still wins: reconcile that doc too and flag it.
 
 Each change is a `CRn` entry with an **impact assessment** listing child IDs (e.g. `CR1-REQ`,
 `CR1-TEST`). For every CR marked `STATUS: propagating`, you MUST:
-1. Apply the change to each target doc named in the impact assessment (edit the actual body).
+1. Apply the change to each target doc named in the impact assessment (edit the actual body), plus
+   any other downstream doc that conflicts with the decision.
 2. Stamp the matching tag at the change site as an HTML comment:
    `<!-- CR1-TEST | see DECISION_LEDGER CR1 | 2026-07-01 -->`
 3. Tick that child's checkbox in the ledger.
-4. When every child ID is placed, set the CR `STATUS: done`. Verify with `grep -rn "CR1-"` —
-   every child in the impact assessment must appear in its target doc. Any missing = NOT done; fix
-   or flag. Never leave a CR half-propagated silently.
+4. When every child ID is placed (verify: `grep -rn "CR1-"` — every child must appear in its target;
+   any missing = fix or flag) and every conflicting downstream doc is reconciled, set the CR
+   `STATUS: docs-synced`. Never leave a CR half-propagated silently.
+
+**`done` ≠ docs-synced. A CR is `STATUS: done` ONLY when BOTH hold:**
+   **(a)** docs-synced (above); **AND**
+   **(b)** built & verified — the functionality the CR describes is implemented in code and its tests
+   pass (its **BUILD & VERIFY** gate in the ledger is ticked).
+   **NEVER mark a code-bearing CR `done` on documentation alone.** A CR that needs no code is `done`
+   at (a). Status flow: `propagating` → `docs-synced` (docs in sync, build pending) → `done`.
 
 Docs carry only the tag + pointer back to the ledger — the ledger holds the full change history.
 Do NOT duplicate change history into individual docs.

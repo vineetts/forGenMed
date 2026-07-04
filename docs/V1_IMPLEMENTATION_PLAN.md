@@ -1,6 +1,8 @@
 # forGenMed v1.0 (History phase) — Implementation Plan
 
-**Status:** FOR REVIEW — no code until approved (per CLAUDE_CODE_HANDOFF Job 2)
+**Status:** DELIVERED (Hx-only engine) — now **SUPERSEDED by CR1**. The all-phases flagship build is
+in [`FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md`](./FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md); this doc's
+"Hx-only" scope no longer governs. Kept for history.
 **Branch:** `feat/v1.0-history-phase` · **Authoritative inputs:** DESIGN.md · CASE_FORMAT.md ·
 REQUIREMENTS.md · ROADMAP.md · OVERVIEW.md §7
 **Gate:** REQUIREMENTS §5 — a UWA final-year can log in (allowlist) → pick a real UWA case →
