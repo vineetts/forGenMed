@@ -31,7 +31,7 @@ standalone worked-examples library · examiner expert-validation harness.
 
 ## Change register
 
-### CR1 · Drop phased delivery — build one COMPLETE E2E station · 2026-07-01 · STATUS: propagating (5/6 placed — CR1-TEST blocked on missing TEST_SPEC.md)
+### CR1 · Drop phased delivery — build one COMPLETE E2E station · 2026-07-01 · STATUS: done
 **Decision:** MVP is no longer "History phase first, then light up Ex/Ix/Mx over 13 weeks." MVP is
 ONE flagship case (Aboriginal Health) built **complete end-to-end across all phases**, scored
 against the full UWA rubric. Additional cases are cheap follow-ons after the E2E loop works once.
@@ -42,13 +42,13 @@ phases, incl. the hard management/counselling judgment). History-only never test
 CR1-REQ    → REQUIREMENTS.md  — remove v1.0–v1.3 phase tags; all FR (Hx/Ex/Ix/Mx) are MVP     [x]
 CR1-DESIGN → DESIGN.md        — phase state machine runs ALL phases in MVP (not Hx-only)       [x]
 CR1-ROAD   → ROADMAP.md       — replace phased schedule with "flagship E2E, then add cases"    [x]
-CR1-TEST   → TEST_SPEC.md     — ship gate = full E2E flagship (all phases), not Hx-only        [ ]  ⚠ BLOCKED — TEST_SPEC.md does not exist yet
+CR1-TEST   → TEST_SPEC.md     — ship gate = full E2E flagship (all phases), not Hx-only        [x]
 CR1-NFR    → REQUIREMENTS.md  — recheck per-attempt cost with all 4 phases scored              [x]
 CR1-OVER   → OVERVIEW.md      — §7 tiers: MVP = complete flagship station                       [x]
 ```
 **Supersedes:** the earlier "Option B via phased delivery (Hx first)" decision.
 
-### CR2 · Support BYO Anthropic key (optional), managed key default · 2026-07-01 · STATUS: propagating (4/5 placed — CR2-TEST blocked on missing TEST_SPEC.md)
+### CR2 · Support BYO Anthropic key (optional), managed key default · 2026-07-01 · STATUS: done
 **Decision:** Carry forward Build A's bring-your-own-key capability as an OPTIONAL path. Default
 experience uses a managed server-side key (frictionless; alpha cost is trivial). Build the
 key-source abstraction (managed | byo) now; don't force BYO on students.
@@ -58,7 +58,7 @@ power users go unlimited. Cheap to keep now, expensive to retrofit. Access-first
 ```
 CR2-DESIGN → DESIGN.md        — key-source abstraction (managed|byo); BYO opt-in; keys server-side [x]
 CR2-REQ    → REQUIREMENTS.md  — FR for optional BYO-key entry; NFR-SEC for BYO handling            [x]
-CR2-TEST   → TEST_SPEC.md     — test: managed default works; BYO path works; no key in client      [ ]  ⚠ BLOCKED — TEST_SPEC.md does not exist yet
+CR2-TEST   → TEST_SPEC.md     — test: managed default works; BYO path works; no key in client      [x]
 CR2-OVER   → OVERVIEW.md      — §6 key technical decisions: state managed-default/BYO-optional     [x]
 CR2-ROAD   → ROADMAP.md       — MVP note: managed key only for alpha; BYO seam built, not required [x]
 ```
