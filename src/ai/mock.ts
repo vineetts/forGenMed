@@ -76,54 +76,74 @@ export function mockExaminerScore(
   ranPhases: string[],
   transcript: TranscriptForScoring
 ): SubmitScore {
-  const studentTurns = transcript.filter((t) => t.role === "student").map((t) => t.turnNo);
-  const depth = Math.min(studentTurns.length, 12); // more questions → better marks
+  const allStudentTurns = transcript.filter((t) => t.role === "student");
+  const totalDepth = Math.min(allStudentTurns.length, 12);
   const ran = new Set(ranPhases);
   const active = rubric.sections.filter((s) => ran.has(s.code));
 
-  const markFor = (i: number): ScaleLabel => {
-    const ladder: ScaleLabel[] = ["BE", "ME", "ME", "AE"];
-    const idx = Math.min(ladder.length - 1, Math.floor(depth / 4) + (i % 2));
-    return ladder[idx];
+  const markLadder: ScaleLabel[] = ["BE", "ME", "ME", "AE"];
+  const markFor = (depth: number, i: number): ScaleLabel => {
+    const idx = Math.min(markLadder.length - 1, Math.floor(depth / 4) + (i % 2));
+    return markLadder[idx];
   };
-  const citeFor = (i: number): number[] =>
-    studentTurns.length === 0 ? [] : [studentTurns[Math.min(i, studentTurns.length - 1)]];
 
-  const sections = active.map((s) => ({
-    code: s.code,
-    criteria: s.criteria.map((c, i) => ({
-      id: c.id,
-      mark: depth === 0 ? ("PD" as ScaleLabel) : markFor(i),
-      evidence_turns: depth === 0 ? [] : citeFor(i),
-      missed: c.cues.slice(0, 1),
-      comment:
-        depth === 0
-          ? "Not attempted — no questions asked in this area."
-          : `Covered the core of "${c.label}" adequately; see cited turn(s).`,
-    })),
-    section_overall: {
-      mark: depth === 0 ? ("PD" as ScaleLabel) : depth >= 8 ? ("AE" as ScaleLabel) : ("ME" as ScaleLabel),
-      rationale:
-        depth >= 8
-          ? "Systematic, focused section overall — matches the 'above' anchor."
-          : "Reasonable coverage overall; some cue areas explored thinly.",
-    },
-  }));
+  // Each rubric section is scored against student turns stamped with THAT
+  // section's phase code — so CR/Mx cite CR/Mx answers, not Hx chat (step 3
+  // improvement: the mock now reflects the phase-partitioned transcript).
+  const sections = active.map((s) => {
+    const sectionTurns = allStudentTurns
+      .filter((t) => t.phase === s.code)
+      .map((t) => t.turnNo);
+    const depth =
+      sectionTurns.length > 0
+        ? Math.min(sectionTurns.length + 2, 12) // brief probe answers count more than raw depth
+        : Math.min(allStudentTurns.length, 12) * (s.code === "Hx" ? 1 : 0);
+    const citeFor = (i: number): number[] =>
+      sectionTurns.length === 0
+        ? []
+        : [sectionTurns[Math.min(i, sectionTurns.length - 1)]];
+
+    return {
+      code: s.code,
+      criteria: s.criteria.map((c, i) => ({
+        id: c.id,
+        mark: depth === 0 ? ("PD" as ScaleLabel) : markFor(depth, i),
+        evidence_turns: depth === 0 ? [] : citeFor(i),
+        missed: c.cues.slice(0, 1),
+        comment:
+          depth === 0
+            ? "Not attempted — no engagement in this phase."
+            : `Covered the core of "${c.label}" adequately; see cited turn(s).`,
+      })),
+      section_overall: {
+        mark:
+          depth === 0
+            ? ("PD" as ScaleLabel)
+            : depth >= 8
+              ? ("AE" as ScaleLabel)
+              : ("ME" as ScaleLabel),
+        rationale:
+          depth >= 8
+            ? `Systematic, focused ${s.code} — matches the 'above' anchor.`
+            : `Reasonable coverage of ${s.code}; some cue areas explored thinly.`,
+      },
+    };
+  });
 
   return {
     sections,
     empathy: {
-      mark: depth >= 6 ? "AE" : "ME",
+      mark: totalDepth >= 6 ? "AE" : "ME",
       rationale: "Warm tone; acknowledged the parent's worry; plain language throughout.",
     },
     global: {
-      score: depth === 0 ? 1 : Math.min(5, 2 + Math.floor(depth / 4)),
+      score: totalDepth === 0 ? 1 : Math.min(5, 2 + Math.floor(totalDepth / 4)),
       rationale: "Safe, structured encounter calibrated to a final-year candidate.",
     },
     top_coaching: [
-      "Screen the ARF-specific systems review (joints, chorea, nodules, abdominal pain) as a block early.",
-      "Explicitly link the recent sore throat to the presenting illness — say the connection out loud.",
-      "Close the social history with household crowding and family cardiac history — high-yield here.",
+      "Screen the ARF-specific systems review (joints, chorea, nodules, abdominal pain) as a block early in history.",
+      "Name ARF as the leading diagnosis explicitly in the clinical reasoning phase, with Kawasaki as a close differential.",
+      "Anchor management on IM benzathine benzylpenicillin plus secondary prophylaxis to age 21 — the ARF-defining move.",
     ],
   };
 }

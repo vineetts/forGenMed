@@ -68,7 +68,12 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
       patientScript: data.case.patientScript,
       examinerScript: data.case.examinerScript,
       modelAnswer: data.case.modelAnswer,
-      transcript: turns.map((t) => ({ turnNo: t.turnNo, role: t.role, content: t.content })),
+      transcript: turns.map((t) => ({
+        turnNo: t.turnNo,
+        role: t.role,
+        content: t.content,
+        phase: t.phase,
+      })),
       timeLimitMin: data.case.timeLimitMin,
     });
   } catch (err) {
