@@ -60,22 +60,25 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
 
   let result;
   try {
-    result = await scoreAttempt({
-      caseTitle: data.case.title,
-      candidateInstructions: data.case.candidateInstructions,
-      rubric: data.case.rubric,
-      ranPhases,
-      patientScript: data.case.patientScript,
-      examinerScript: data.case.examinerScript,
-      modelAnswer: data.case.modelAnswer,
-      transcript: turns.map((t) => ({
-        turnNo: t.turnNo,
-        role: t.role,
-        content: t.content,
-        phase: t.phase,
-      })),
-      timeLimitMin: data.case.timeLimitMin,
-    });
+    result = await scoreAttempt(
+      {
+        caseTitle: data.case.title,
+        candidateInstructions: data.case.candidateInstructions,
+        rubric: data.case.rubric,
+        ranPhases,
+        patientScript: data.case.patientScript,
+        examinerScript: data.case.examinerScript,
+        modelAnswer: data.case.modelAnswer,
+        transcript: turns.map((t) => ({
+          turnNo: t.turnNo,
+          role: t.role,
+          content: t.content,
+          phase: t.phase,
+        })),
+        timeLimitMin: data.case.timeLimitMin,
+      },
+      { userId },
+    );
   } catch (err) {
     // No partial score persisted; attempt remains retryable.
     console.error(`Examiner failed for attempt ${attemptId}:`, err);
