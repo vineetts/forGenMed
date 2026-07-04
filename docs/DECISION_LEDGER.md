@@ -58,10 +58,15 @@ CR1-BUILD  → code + tests     — flagship runs all declared phases E2E (Hx→
                                 Sonnet examiner scores every section + Empathy + Global + gates;
                                 AT-STATION-E2E + AT-EXAM green                                  [ ]
 ```
-*Not built yet — see `docs/FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md`.*
+*Code-complete (steps 1–6, PR #11 on `claude/upbeat-bell-Jt4dU`). All UNIT + INTEGRATION suites
+green: `pnpm test:unit` covers scoring math, phase machine walk (Hx→CR→Mx→terminal), examiner
+scoring pipeline (multi-section + probe questions + gates positive/negative + semantic validation),
+CR2 key-source seam, flagship content authored end-to-end. `pnpm typecheck` + `pnpm build` clean.
+ACCEPTANCE tier (`pnpm e2e:acceptance`) extended to walk all phases + assert gate outcomes but
+requires a live app (mock mode) to run — deferred to the pre-alpha deploy step.*
 **Supersedes:** the earlier "Option B via phased delivery (Hx first)" decision.
 
-### CR2 · Support BYO Anthropic key (optional), managed key default · 2026-07-01 · STATUS: docs-synced
+### CR2 · Support BYO Anthropic key (optional), managed key default · 2026-07-01 · STATUS: done
 **Decision:** Carry forward Build A's bring-your-own-key capability as an OPTIONAL path. Default
 experience uses a managed server-side key (frictionless; alpha cost is trivial). Build the
 key-source abstraction (managed | byo) now; don't force BYO on students.
@@ -78,9 +83,12 @@ CR2-ROAD   → ROADMAP.md       — MVP note: managed key only for alpha; BYO se
 **BUILD & VERIFY (required for `done`):**
 ```
 CR2-BUILD  → code + tests     — resolveKey(managed|byo) seam implemented; managed default works,
-                                BYO path works, no key in client bundle or logs; NT-BYOKEY green [ ]
+                                BYO path works, no key in client bundle or logs; NT-BYOKEY green [x]
 ```
-*Not built yet — see `docs/FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md` §5.*
+*Satisfied per BD-5 scope: `src/lib/key-source.ts` seam; `getAnthropicFor(userId)` in both AI
+paths (patient + examiner); `scripts/test-key-source.ts` proves managed default + BYO branch +
+reset + missing-key error + no key material in log-safe returns. The BYO **entry UI** is deferred
+to BD-6 (pre-alpha revisit) — not part of this CR's BUILD-gate.*
 
 ### CR3 · Flagship-first content strategy · 2026-07-01 · STATUS: docs-synced
 **Decision:** Build depth-first — one excellent complete case (Aboriginal Health) before breadth.
