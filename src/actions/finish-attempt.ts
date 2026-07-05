@@ -7,7 +7,7 @@ import { db, attempts, scores } from "../lib/db";
 import { getAttemptWithCase, getTranscript, getScore } from "../server/attempts";
 import { runnablePhases } from "../server/phase";
 import { scoreAttempt } from "../ai/examiner";
-import { weightedTotal } from "../lib/scoring";
+import { evaluateMustPass, weightedTotal } from "../lib/scoring";
 
 /**
  * Finish → SCORING → DEBRIEF (student-initiated or timer-forced; both land
@@ -60,17 +60,25 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
 
   let result;
   try {
-    result = await scoreAttempt({
-      caseTitle: data.case.title,
-      candidateInstructions: data.case.candidateInstructions,
-      rubric: data.case.rubric,
-      ranPhases,
-      patientScript: data.case.patientScript,
-      examinerScript: data.case.examinerScript,
-      modelAnswer: data.case.modelAnswer,
-      transcript: turns.map((t) => ({ turnNo: t.turnNo, role: t.role, content: t.content })),
-      timeLimitMin: data.case.timeLimitMin,
-    });
+    result = await scoreAttempt(
+      {
+        caseTitle: data.case.title,
+        candidateInstructions: data.case.candidateInstructions,
+        rubric: data.case.rubric,
+        ranPhases,
+        patientScript: data.case.patientScript,
+        examinerScript: data.case.examinerScript,
+        modelAnswer: data.case.modelAnswer,
+        transcript: turns.map((t) => ({
+          turnNo: t.turnNo,
+          role: t.role,
+          content: t.content,
+          phase: t.phase,
+        })),
+        timeLimitMin: data.case.timeLimitMin,
+      },
+      { userId },
+    );
   } catch (err) {
     // No partial score persisted; attempt remains retryable.
     console.error(`Examiner failed for attempt ${attemptId}:`, err);
@@ -85,6 +93,9 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
     ranPhases
   );
 
+  const scoredGates = result.score.gates ?? null;
+  const mustPass = evaluateMustPass(data.case.rubric, scoredGates);
+
   try {
     await db.insert(scores).values({
       attemptId,
@@ -94,6 +105,8 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
       empathy: { ...result.score.empathy, inferred: true },
       global: result.score.global,
       topCoaching: result.score.top_coaching,
+      gates: scoredGates,
+      mustPassFailed: mustPass === null ? null : !mustPass,
       weightedTotalNum: total.toFixed(4),
       model: result.model,
       usage: result.usage,

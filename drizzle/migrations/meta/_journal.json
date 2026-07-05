@@ -8,6 +8,13 @@
       "when": 1783040388769,
       "tag": "0000_acoustic_garia",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1783204681395,
+      "tag": "0001_add_scores_gates",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import {
   type ScoredSection,
   type ScoredEmpathy,
   type ScoredGlobal,
+  type ScoredGate,
 } from "../../drizzle/schema";
 
 /* ============================================================================
@@ -23,7 +24,7 @@ export function labelUnit(mark: ScaleLabel): number {
   return (LABEL_TO_NUM[mark] - 1) / 6;
 }
 
-/** Sections whose phase actually ran (v1.0: Hx only) — the only ones scored. */
+/** Sections whose phase actually ran — the only ones scored. */
 export function activeSections(rubric: CaseRubric, ranPhases: string[]): CaseRubric["sections"] {
   const ran = new Set(ranPhases);
   return rubric.sections.filter((s) => ran.has(s.code));
@@ -61,4 +62,19 @@ export function weightedTotal(
   den += rubric.global.weight;
 
   return den === 0 ? 0 : num / den;
+}
+
+/**
+ * Must-pass outcome (BD-3): a station fails if ANY declared gate tripped.
+ * Returned outcome is `null` when the rubric declares no gates OR the
+ * examiner didn't produce gate verdicts (older attempt / mock without gates).
+ */
+export function evaluateMustPass(
+  rubric: CaseRubric,
+  gates: ScoredGate[] | null | undefined,
+): boolean | null {
+  const declared = rubric.gates ?? [];
+  if (declared.length === 0) return null;
+  if (!gates || gates.length === 0) return null;
+  return !gates.some((g) => g.tripped); // true = passed, false = failed
 }

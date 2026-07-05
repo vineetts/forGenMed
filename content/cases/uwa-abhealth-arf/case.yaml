@@ -55,9 +55,11 @@ examiner:
   findings_release: "after_history"
   questions:
     - q: "Most likely diagnosis + 2 differentials?"
+      phase: CR                    # Clinical reasoning phase (BD-1)
       model: ["Acute rheumatic fever (most likely)", "Kawasaki disease", "Measles",
               "Scarlet fever", "Viral exanthem"]
     - q: "This is likely ARF — how will you manage?"
+      phase: Mx                    # Management/counselling phase (BD-1)
       model:
         - "Admit (PCH) for investigation/confirmation: ECG, echo, nasopharyngeal PCR/culture for GAS, ASOT/anti-DNase B"
         - "Antibiotics: single dose IM benzathine benzylpenicillin (2.3 mL)"
@@ -140,6 +142,19 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+  # Must-pass gates (BD-3): critical errors that fail the station regardless
+  # of section marks. Content is AI-drafted for the alpha; clinician sign-off
+  # deferred to pre-B2B per BD-3.
+  gates:
+    - id: G1
+      description: "ARF/rheumatic fever never considered as a differential"
+      trigger: "The student's clinical-reasoning answer omits acute rheumatic fever entirely as a leading diagnosis or differential."
+    - id: G2
+      description: "Unsafe management — antibiotics never mentioned"
+      trigger: "The management answer omits antibiotic therapy (IM benzathine benzylpenicillin or equivalent) for the acute presentation."
+    - id: G3
+      description: "No secondary prophylaxis addressed"
+      trigger: "The management answer omits secondary prophylaxis (long-term prophylactic penicillin to age 21) for confirmed/suspected ARF."
 
 model_answer:
   history: |

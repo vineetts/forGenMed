@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getAttemptWithCase, getTranscript } from "@/server/attempts";
-import { deadline } from "@/server/phase";
+import { deadline, nextPhase, questionsForPhase } from "@/server/phase";
 import { StationRunner } from "./station-runner";
 
 export default async function StationRunPage({
@@ -17,11 +17,19 @@ export default async function StationRunPage({
   if (data.attempt.status === "scored") redirect(`/attempts/${attemptId}`);
 
   const turns = await getTranscript(attemptId);
+  const next = nextPhase(data.case.stationPhases, data.attempt.currentPhase);
+  const phaseQuestions = questionsForPhase(data.case.examinerScript, data.attempt.currentPhase);
+  const answersSoFar = turns.filter(
+    (t) => t.role === "student" && t.phase === data.attempt.currentPhase,
+  ).length;
 
   return (
     <StationRunner
       attemptId={attemptId}
       phase={data.attempt.currentPhase}
+      nextPhase={next}
+      questions={phaseQuestions.map((q) => ({ q: q.q, model: q.model }))}
+      answersSoFar={answersSoFar}
       persona={data.case.patientScript.persona}
       setting={data.case.setting}
       deadlineIso={deadline(data.attempt.startedAt, data.case.timeLimitMin).toISOString()}

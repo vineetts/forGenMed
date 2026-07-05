@@ -14,7 +14,13 @@ import type {
  *     and the turn-numbered transcript.
  * ========================================================================== */
 
-export type TranscriptForScoring = { turnNo: number; role: string; content: string }[];
+export type TranscriptForScoring = {
+  turnNo: number;
+  role: string;
+  content: string;
+  /** Phase code the turn was stamped with (e.g. "Hx", "CR", "Mx"). */
+  phase: string;
+}[];
 
 export interface ExaminerPromptInput {
   caseTitle: string;
@@ -46,6 +52,13 @@ Marks are LABELS on this scale, in ascending order of quality: PD, D, P, BE, ME,
 # EMPATHY
 There is no real patient to rate, so you INFER the empathy mark from the transcript: warmth, patient-centredness, acknowledging concerns, checking understanding, plain language.
 
+# MUST-PASS GATES (only if the rubric declares gates)
+Some stations declare critical-error gates. Each gate has an id, a description, and a trigger phrase. For every declared gate:
+- Judge whether the trigger applies to THIS transcript.
+- Report tripped: true (critical error occurred) or false (passed).
+- Give a one-sentence rationale referencing what the student did or omitted.
+- Gates are INDEPENDENT of section marks. Do NOT lower a criterion's mark because a gate tripped; the gate outcome stands on its own.
+
 # RULES
 - Judge ONLY what is in the transcript. Never invent evidence; if it is not there, it was missed.
 - Calibrate to a final-year medical student sitting their exit OSCE — not a consultant.
@@ -65,7 +78,27 @@ export function buildExaminerUserMessage(input: ExaminerPromptInput): string {
     sections: input.rubric.sections.filter((s) => ran.has(s.code)),
     empathy: input.rubric.empathy,
     global: input.rubric.global,
+    gates: input.rubric.gates ?? [],
   };
+
+  // Examiner-probe marking keys for the phases that ran. Each authored
+  // question's `model` bullets are the specific content the student's
+  // free-text answer is judged against for that phase's section (BD-1 →
+  // step 3 of the flagship-E2E plan). Unphased questions (legacy /
+  // whole-station examiner Q&A) are always included so old cases still
+  // work; phased questions surface only when their phase ran.
+  const probeQuestions = input.examinerScript.questions.filter(
+    (q) => q.phase === undefined || ran.has(q.phase),
+  );
+  const probeBlock =
+    probeQuestions.length === 0
+      ? null
+      : `Examiner probe questions and expected content (use as marking key for the relevant section):\n${probeQuestions
+          .map((q) => {
+            const tag = q.phase ? `[${q.phase}]` : "[whole-station]";
+            return `${tag} Q: "${q.q}"\n    Expected content: ${q.model.join(" · ")}`;
+          })
+          .join("\n")}`;
 
   const groundTruth = [
     `Diagnosis (never revealed to the student): ${input.examinerScript.ground_truth_diagnosis}`,
@@ -76,6 +109,7 @@ export function buildExaminerUserMessage(input: ExaminerPromptInput): string {
     `Background (if asked): ${Object.entries(input.patientScript.background)
       .map(([k, v]) => `[${k}] ${v}`)
       .join(" | ")}`,
+    probeBlock,
     input.modelAnswer
       ? `Model answer (marking guide): ${Object.entries(input.modelAnswer)
           .map(([k, v]) => `[${k}] ${v}`)
@@ -89,7 +123,7 @@ export function buildExaminerUserMessage(input: ExaminerPromptInput): string {
     input.transcript.length === 0
       ? "(empty — the student said nothing)"
       : input.transcript
-          .map((t) => `[T${t.turnNo}] ${t.role.toUpperCase()}: ${t.content}`)
+          .map((t) => `[T${t.turnNo} · ${t.phase}] ${t.role.toUpperCase()}: ${t.content}`)
           .join("\n\n");
 
   return `# STATION

@@ -11,8 +11,14 @@ import { SCALE_LABELS } from "../../drizzle/schema";
  *    vary across real UWA sheets and must not block seeding (D-1/D-3).
  * ========================================================================== */
 
-/** Phases the engine has interaction models for today (v1.0: history only). */
-export const EXECUTABLE_PHASES = ["Hx"] as const;
+/**
+ * Phases the engine can walk end-to-end (CR1: the MVP flagship runs every
+ * declared phase). Interaction fidelity per phase is filled in progressively
+ * across the E2E build steps — the state machine walks all of them from
+ * step 1; CR/Mx get their examiner-probe UI in step 2; findings-reveal + gates
+ * follow. See docs/FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md.
+ */
+export const EXECUTABLE_PHASES = ["Hx", "Ex", "Ix", "CR", "Mx"] as const;
 
 const PersonaSchema = z.object({
   name: z.string().min(1),
@@ -29,13 +35,25 @@ const PatientSchema = z.object({
   never_reveal_unprompted: z.array(z.string().min(1)).min(1),
 });
 
+const ExaminerQuestionSchema = z.object({
+  q: z.string().min(1),
+  model: z.array(z.string().min(1)).min(1),
+  /**
+   * Optional phase code (e.g. "CR", "Mx") this question belongs to. When
+   * present, the runner surfaces the question only while `attempts.current_phase`
+   * equals this value. When absent, the question is unphased (legacy /
+   * whole-station examiner Q&A); the runner treats it as trailing content.
+   */
+  phase: z.string().min(1).optional(),
+});
+
 const ExaminerSchema = z.object({
   findings_release: z.string().optional(),
-  questions: z
-    .array(z.object({ q: z.string().min(1), model: z.array(z.string().min(1)).min(1) }))
-    .min(1),
+  questions: z.array(ExaminerQuestionSchema).min(1),
   ground_truth_diagnosis: z.string().min(1),
 });
+
+export type ExaminerQuestion = z.infer<typeof ExaminerQuestionSchema>;
 
 const ProgressionCardSchema = z.object({
   reveal: z.string().min(1),
@@ -130,7 +148,7 @@ export function lintCase(c: CaseFile): string[] {
   );
   if (executable.length === 0) {
     warnings.push(
-      `no executable phase in station_phases (${c.station_phases.join(", ")}) — v1.0 runs [${EXECUTABLE_PHASES.join(", ")}] only; this case cannot be started`
+      `no executable phase in station_phases (${c.station_phases.join(", ")}) — engine executes [${EXECUTABLE_PHASES.join(", ")}]; this case cannot be started`
     );
   }
 

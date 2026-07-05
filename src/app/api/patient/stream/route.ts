@@ -68,6 +68,7 @@ export async function POST(req: NextRequest) {
     },
     history,
     studentMessage: body.message,
+    userId: auth.user.id,
   });
 
   const encoder = new TextEncoder();

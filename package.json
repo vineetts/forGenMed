@@ -13,7 +13,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "seed:cases": "tsx scripts/seed-cases.ts",
-    "test:unit": "tsx scripts/test-scoring.ts",
+    "test:unit": "tsx scripts/test-scoring.ts && tsx scripts/test-phase.ts && tsx scripts/test-examiner.ts && tsx scripts/test-key-source.ts && tsx scripts/test-flagship.ts",
     "e2e:acceptance": "node scripts/acceptance-gate.mjs"
   },
   "dependencies": {

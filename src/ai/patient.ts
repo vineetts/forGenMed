@@ -1,20 +1,25 @@
-import { getAnthropic, resolvePatientModel } from "../lib/anthropic";
+import { getAnthropicFor, resolvePatientModel } from "../lib/anthropic";
 import { buildPatientSystemPrompt, type PatientPromptInput } from "./prompts/patient-system";
 import { wrapStudentUtterance } from "./prompts/shared/safety";
 import { MOCK_AI, mockPatientStream, type PatientStreamEvent } from "./mock";
 import type { LlmUsage } from "../../drizzle/schema";
+import type { KeySource } from "../lib/key-source";
 
 export interface PatientTurnInput {
   caseInput: PatientPromptInput;
   /** Prior conversation, oldest first (patient opening line included). */
   history: { role: "student" | "patient" | "system"; content: string }[];
   studentMessage: string;
+  /** User whose key source will drive the call (CR2). Optional in mock mode. */
+  userId?: string;
 }
 
 export interface PatientStreamHandle {
   stream: AsyncIterable<PatientStreamEvent>;
   promptHash: string;
   model: string;
+  /** Which key source drove the call ("managed" | "byo" | "mock"). */
+  keySource: KeySource | "mock";
   /** Resolves once the stream ends; undefined in mock mode. */
   usage: () => LlmUsage | undefined;
 }
@@ -27,11 +32,12 @@ export async function streamPatientResponse(input: PatientTurnInput): Promise<Pa
       stream: mockPatientStream(input.caseInput.patient, input.studentMessage),
       promptHash: "mock",
       model: "mock-patient",
+      keySource: "mock",
       usage: () => undefined,
     };
   }
 
-  const anthropic = getAnthropic();
+  const { client: anthropic, source: keySource } = await getAnthropicFor(input.userId);
   const model = resolvePatientModel();
   const { blocks, hash } = buildPatientSystemPrompt(input.caseInput);
 
@@ -65,6 +71,7 @@ export async function streamPatientResponse(input: PatientTurnInput): Promise<Pa
     stream: raw as unknown as AsyncIterable<PatientStreamEvent>,
     promptHash: hash,
     model,
+    keySource,
     usage: () => usage,
   };
 }

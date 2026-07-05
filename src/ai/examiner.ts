@@ -1,4 +1,4 @@
-import { getAnthropic, resolveExaminerModel } from "../lib/anthropic";
+import { getAnthropicFor, resolveExaminerModel } from "../lib/anthropic";
 import {
   buildExaminerStablePrefix,
   buildExaminerUserMessage,
@@ -12,6 +12,7 @@ import {
 } from "./prompts/examiner-tool-schema";
 import { MOCK_AI, mockExaminerScore } from "./mock";
 import type { LlmUsage } from "../../drizzle/schema";
+import type { KeySource } from "../lib/key-source";
 
 /* ============================================================================
  * DESIGN 2 examiner runtime, with the INFR-RETRY-01 policy:
@@ -31,18 +32,22 @@ export interface ExaminerResult {
   score: SubmitScore;
   rawResponse: unknown;
   model: string;
+  keySource: KeySource | "mock";
   usage?: LlmUsage;
 }
 
-export async function scoreAttempt(input: ExaminerPromptInput): Promise<ExaminerResult> {
+export async function scoreAttempt(
+  input: ExaminerPromptInput,
+  opts?: { userId?: string },
+): Promise<ExaminerResult> {
   const validTurnNos = new Set(input.transcript.map((t) => t.turnNo));
 
   if (MOCK_AI) {
     const score = mockExaminerScore(input.rubric, input.ranPhases, input.transcript);
-    return { score, rawResponse: { mock: true }, model: "mock-examiner" };
+    return { score, rawResponse: { mock: true }, model: "mock-examiner", keySource: "mock" };
   }
 
-  const anthropic = getAnthropic();
+  const { client: anthropic, source: keySource } = await getAnthropicFor(opts?.userId);
   const model = resolveExaminerModel();
   const system = [
     {
@@ -104,6 +109,7 @@ export async function scoreAttempt(input: ExaminerPromptInput): Promise<Examiner
       score: parsed.data,
       rawResponse: response,
       model,
+      keySource,
       usage: response.usage as LlmUsage,
     };
   }
