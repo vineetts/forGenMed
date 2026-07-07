@@ -90,9 +90,10 @@ try {
   console.log("→ Continue to CR");
   await clickAdvance(page, "Continue to CR");
   await page.waitForSelector("text=/Examiner — CR/i", { timeout: 15000 });
-  // Findings should have been injected as a system turn.
-  if (!(await page.getByText("apical", { exact: false }).first().isVisible()))
-    fail("examination findings not injected at Hx→CR boundary");
+  // Findings should have been injected as a system turn AND pinned above the
+  // examiner panel ("pan-systolic" appears in the findings text).
+  if (!(await page.getByText("pan-systolic", { exact: false }).first().isVisible()))
+    fail("examination findings not visible at Hx→CR boundary");
   await shot(page, "04-cr-findings");
 
   console.log("→ CR phase — answer the diagnosis/differentials probe");
@@ -138,9 +139,9 @@ try {
       fail(`debrief missing: ${marker}`);
   }
 
-  // The three ARF gates should all be marked passed on a good transcript.
-  const passedGates = await page.getByText("Passed", { exact: false }).count();
-  if (passedGates < 3) fail(`expected 3 passed gates on a full transcript, saw ${passedGates}`);
+  // The three ARF gates should all be marked cleared on a good transcript.
+  const clearedGates = await page.getByText("Cleared", { exact: false }).count();
+  if (clearedGates < 3) fail(`expected 3 cleared gates on a full transcript, saw ${clearedGates}`);
   await shot(page, "08-debrief");
 
   console.log("→ Fairness feedback");

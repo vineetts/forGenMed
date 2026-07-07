@@ -11,15 +11,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Stethoscope className="h-5 w-5 text-primary" />
             forGenMed
           </Link>
-          <nav className="hidden md:flex items-center gap-1 text-sm">
+          {/* Visible at every width — below md there was NO way to reach these. */}
+          <nav className="flex items-center gap-0.5 sm:gap-1 text-sm">
             <NavLink href="/dashboard" icon={<LayoutDashboard className="h-4 w-4" />}>
-              Dashboard
+              <span className="hidden sm:inline">Dashboard</span>
             </NavLink>
             <NavLink href="/cases" icon={<BookOpen className="h-4 w-4" />}>
-              Cases
+              <span className="hidden sm:inline">Cases</span>
             </NavLink>
             <NavLink href="/attempts" icon={<History className="h-4 w-4" />}>
-              History
+              <span className="hidden sm:inline">History</span>
             </NavLink>
           </nav>
           <div className="flex items-center gap-3">
@@ -36,7 +37,8 @@ function NavLink({ href, icon, children }: { href: string; icon: React.ReactNode
   return (
     <Link
       href={href}
-      className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+      aria-label={href.replace("/", "")}
+      className="flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
     >
       {icon}
       {children}

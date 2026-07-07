@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "forGenMed — AI OSCE practice for UWA medical students",
   description:
-    "Take a history from a live AI patient and get examiner-grade marking against UWA's exact OSCE rubric — per-criterion labels, section judgements, empathy and global score, with evidence cited from your own transcript.",
+    "Practise complete UWA OSCE stations — history with a live AI patient, examination findings, reasoning and management — with examiner-grade marking against UWA's exact rubric: per-criterion labels, section judgements, empathy, global score and must-pass gates, evidence cited from your own transcript.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
 };
 

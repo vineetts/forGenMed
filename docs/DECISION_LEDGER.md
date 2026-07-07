@@ -58,12 +58,13 @@ CR1-BUILD  → code + tests     — flagship runs all declared phases E2E (Hx→
                                 Sonnet examiner scores every section + Empathy + Global + gates;
                                 AT-STATION-E2E + AT-EXAM green                                  [ ]
 ```
-*Code-complete (steps 1–6, PR #11 on `claude/upbeat-bell-Jt4dU`). All UNIT + INTEGRATION suites
-green: `pnpm test:unit` covers scoring math, phase machine walk (Hx→CR→Mx→terminal), examiner
-scoring pipeline (multi-section + probe questions + gates positive/negative + semantic validation),
-CR2 key-source seam, flagship content authored end-to-end. `pnpm typecheck` + `pnpm build` clean.
-ACCEPTANCE tier (`pnpm e2e:acceptance`) extended to walk all phases + assert gate outcomes but
-requires a live app (mock mode) to run — deferred to the pre-alpha deploy step.*
+*Code-complete (steps 1–6, PR #11). All UNIT + INTEGRATION suites green (`pnpm test:unit`:
+scoring math, phase machine, examiner pipeline incl. gates, CR2 key seam, flagship content);
+`pnpm typecheck` + `pnpm build` clean. **2026-07-07: the full AT-STATION-E2E acceptance
+walkthrough PASSED against a running production build in mock mode** (Hx chat → findings reveal →
+CR probe → Mx probe → debrief with all 3 sections + ES + GS + 3 cleared gates + fairness pulse).
+The box ticks when the same walk passes LIVE (real Sonnet examiner on the deployed URL) at the
+pre-alpha deploy step — the last unproven element is live-model behaviour, not the engine.*
 **Supersedes:** the earlier "Option B via phased delivery (Hx first)" decision.
 
 ### CR2 · Support BYO Anthropic key (optional), managed key default · 2026-07-01 · STATUS: done
@@ -366,8 +367,17 @@ the UWA B2B conversation.
 
 #### BD-22 · WCAG formal accessibility audit · 2026-07-04 · deferred-revisit(pre-B2B) · milestone: pre-B2B
 **Decision:** REQUIREMENTS §4 defers formal WCAG audit; build with reasonable defaults (semantic
-HTML, keyboard-usable) but no formal certification.
+HTML, keyboard-usable) but no formal certification. *(2026-07-07 UX audit hardened the defaults:
+aria-labels on all exam-flow controls, role=alert on errors, aria-live transcript, contrast-safe
+success/warning tokens, visible mobile nav.)*
 **Trigger to revisit:** institutional buyer will ask.
+
+#### BD-33 · Hard station timer is a deliberate WCAG 2.2.1 exception · 2026-07-07 · resolved · milestone: pre-B2B
+**Decision:** The station timer cannot be extended/paused by the student — a deliberate exception
+to WCAG 2.2.1 (Timing Adjustable) because timed pressure IS the exam realism being practised.
+Expiry is non-destructive (auto-submit for marking, transcript intact).
+**Trigger to revisit:** at the BD-22 WCAG conversation — an institutional buyer may require an
+accommodations mode (extended-time percentage per student), which the data model can support.
 
 #### BD-23 · UWA champion — identify and cultivate · 2026-07-04 · open · milestone: pre-B2B
 **Decision needed:** Which UWA staffer (likely the rubric source / a sympathetic lecturer) becomes

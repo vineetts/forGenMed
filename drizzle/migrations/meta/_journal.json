@@ -15,6 +15,13 @@
       "when": 1783204681395,
       "tag": "0001_add_scores_gates",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1783423627065,
+      "tag": "0002_add_scoring_claim",
+      "breakpoints": true
     }
   ]
 }

@@ -27,14 +27,15 @@ export default function LandingPage() {
               Closed beta — built for UWA final-year OSCEs
             </div>
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight">
-              The AI examiner that marks your history{" "}
+              The AI examiner that marks your station{" "}
               <span className="text-primary">like the real UWA exam.</span>
             </h1>
             <p className="mt-6 text-lg text-muted-foreground">
-              Practise the conversation, alone, unlimited. Take a history from a live AI patient
-              on a real UWA-style station, then get examiner-grade marking against UWA&apos;s exact
-              rubric — the 7-point scale, section-by-section, with the evidence cited from your
-              own transcript.
+              Practise the full station, alone, unlimited. Take a history from a live AI patient,
+              review the examination findings, answer the examiner&apos;s reasoning and management
+              probes — then get examiner-grade marking against UWA&apos;s exact rubric: the 7-point
+              scale section-by-section, empathy and global scores, must-pass gates, with the
+              evidence cited from your own transcript.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link

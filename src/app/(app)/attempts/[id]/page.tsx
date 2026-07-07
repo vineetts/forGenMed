@@ -14,8 +14,8 @@ import {
 import { requireUser } from "@/lib/auth";
 import { db, scoreFeedback, SCALE_LABEL_MEANING, type ScaleLabel } from "@/lib/db";
 import { getAttemptWithCase, getScore, getTranscript } from "@/server/attempts";
-import { runnablePhases } from "@/server/phase";
 import { retryScoringAction } from "@/actions/finish-attempt";
+import { PendingButton } from "@/components/pending-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,10 +35,20 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
 
   const score = await getScore(id);
-  if (!score) return <ScoringPendingOrFailed attemptId={id} title={data.case.title} ended={!!data.attempt.endedAt} />;
+  if (!score)
+    return (
+      <ScoringPendingOrFailed
+        attemptId={id}
+        caseId={data.case.id}
+        title={data.case.title}
+        ended={!!data.attempt.endedAt}
+      />
+    );
 
   const rubric = data.case.rubric;
-  const ran = runnablePhases(data.case.stationPhases);
+  // What was actually assessed = the sections the examiner scored (a station
+  // finished mid-Hx was not assessed on CR/Mx, whatever the case declares).
+  const ran = score.sections.map((s) => s.code);
   const turns = await getTranscript(id);
   const turnText = new Map(turns.map((t) => [t.turnNo, t.content] as const));
   const [existingFeedback] = await db
@@ -157,15 +167,17 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
                               <p className="text-muted-foreground mt-1">{c.comment}</p>
                               {c.evidence_turns.length > 0 && (
                                 <div className="mt-1 space-y-1">
-                                  {c.evidence_turns.map((t) => (
-                                    <p key={t} className="text-xs text-muted-foreground flex gap-1">
-                                      <MessageSquareQuote className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                                      <span>
-                                        T{t}: “{(turnText.get(t) ?? "").slice(0, 140)}
-                                        {(turnText.get(t)?.length ?? 0) > 140 ? "…" : ""}”
-                                      </span>
-                                    </p>
-                                  ))}
+                                  {c.evidence_turns
+                                    .filter((t) => (turnText.get(t) ?? "").length > 0)
+                                    .map((t) => (
+                                      <p key={t} className="text-xs text-muted-foreground flex gap-1">
+                                        <MessageSquareQuote className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                                        <span>
+                                          T{t}: “{(turnText.get(t) ?? "").slice(0, 140)}
+                                          {(turnText.get(t)?.length ?? 0) > 140 ? "…" : ""}”
+                                        </span>
+                                      </p>
+                                    ))}
                                 </div>
                               )}
                               {c.missed.length > 0 && (
@@ -220,9 +232,10 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
                       <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
                     )}
                     <div>
-                      <div className="font-semibold">
-                        {outcome.tripped ? "Tripped" : "Passed"} — {g.description}
+                      <div className="text-[11px] font-bold uppercase tracking-wider">
+                        {outcome.tripped ? "Critical error" : "Cleared"}
                       </div>
+                      <div className="font-semibold">Gate: {g.description}</div>
                       <p className="text-xs mt-0.5 opacity-90">{outcome.rationale}</p>
                     </div>
                   </div>
@@ -303,7 +316,17 @@ function MarkChip({ mark, large }: { mark: ScaleLabel; large?: boolean }) {
   );
 }
 
-function ScoringPendingOrFailed({ attemptId, title, ended }: { attemptId: string; title: string; ended: boolean }) {
+function ScoringPendingOrFailed({
+  attemptId,
+  caseId,
+  title,
+  ended,
+}: {
+  attemptId: string;
+  caseId: string;
+  title: string;
+  ended: boolean;
+}) {
   return (
     <div className="container py-12 max-w-2xl">
       <h1 className="text-3xl font-bold mb-2">{title}</h1>
@@ -321,13 +344,18 @@ function ScoringPendingOrFailed({ attemptId, title, ended }: { attemptId: string
                   await retryScoringAction(attemptId);
                 }}
               >
-                <Button type="submit">
+                <PendingButton>
                   <RefreshCcw className="h-4 w-4 mr-1" /> Retry scoring
-                </Button>
+                </PendingButton>
               </form>
             </>
           ) : (
-            <p className="text-muted-foreground">This attempt is still in progress.</p>
+            <>
+              <p className="text-muted-foreground">This attempt is still in progress.</p>
+              <Button asChild>
+                <Link href={`/stations/${caseId}/run/${attemptId}`}>Resume station</Link>
+              </Button>
+            </>
           )}
         </CardContent>
       </Card>

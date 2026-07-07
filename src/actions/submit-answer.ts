@@ -16,6 +16,9 @@ import { isExpired } from "../server/phase";
  * UNIQUE(attempt_id, turn_no) is the ultimate race guard, and one retry on
  * turn_no collision is enough (single-writer conflict, not many).
  */
+const MAX_ANSWER_CHARS = 4000; // mirrors the patient path's cap (H4: unbounded
+// answers otherwise flow into the Sonnet examiner prompt — cost/context blowout)
+
 export async function submitAnswerAction(
   attemptId: string,
   answer: string,
@@ -23,10 +26,13 @@ export async function submitAnswerAction(
   const user = await requireUser();
   const trimmed = answer.trim();
   if (!trimmed) return { ok: false, error: "Please write an answer first." };
+  if (trimmed.length > MAX_ANSWER_CHARS) {
+    return { ok: false, error: `Answer too long (max ${MAX_ANSWER_CHARS} characters).` };
+  }
 
   const data = await getAttemptWithCase(attemptId, user.id);
   if (!data) return { ok: false, error: "Attempt not found." };
-  if (data.attempt.status !== "active") {
+  if (data.attempt.status !== "active" || data.attempt.endedAt) {
     return { ok: false, error: "This attempt is no longer active." };
   }
   if (isExpired(data.attempt.startedAt, data.case.timeLimitMin)) {

@@ -26,6 +26,23 @@ export async function* mockPatientStream(
   }
 }
 
+/**
+ * Natural phrasings for common history topics — the raw topic keys ("social",
+ * "pmh") rarely appear in how a student actually asks ("who lives at home?"),
+ * which made the mock stonewall exactly the social/family questions this
+ * case's rubric rewards. Multi-word aliases are checked as phrases.
+ */
+const TOPIC_ALIASES: Record<string, string[]> = {
+  family_hx: ["family history", "in the family", "heart problems", "heart trouble", "relatives", "aunt", "uncle", "grandparent"],
+  social: ["who lives", "lives at home", "at home with", "household", "housing", "bedrooms", "crowded", "siblings", "brothers", "sisters"],
+  pmh: ["medical history", "health problems", "past health", "medical conditions", "hospitalis", "milestones", "development"],
+  immun: ["immunis", "vaccin", "shots", "needles"],
+  growth: ["weight", "height", "growing", "growth", "feeding"],
+  access: ["see a doctor", "gp", "medical service", "clinic", "healthcare"],
+  birth: ["born", "birth", "pregnancy", "delivery", "weeks"],
+  location: ["where do you live", "which town", "what area", "far from"],
+};
+
 /** Keyword-match the student's question against if_asked/background topics. */
 function buildMockReply(patient: PatientScript, msg: string): string {
   const m = msg.toLowerCase();
@@ -40,17 +57,26 @@ function buildMockReply(patient: PatientScript, msg: string): string {
 
   const topicHit = (topic: string, answer: string): string | null => {
     const words = topic.toLowerCase().split(/[_\s-]+/).filter((w) => w.length > 2);
-    return words.some((w) => m.includes(w)) ? answer : null;
+    if (words.some((w) => m.includes(w))) return answer;
+    // Phrase aliases: longer = more specific, so check those first.
+    const aliases = (TOPIC_ALIASES[topic] ?? []).slice().sort((a, b) => b.length - a.length);
+    return aliases.some((a) => m.includes(a)) ? answer : null;
   };
 
-  for (const [topic, answer] of Object.entries(patient.if_asked)) {
-    const hit = topicHit(topic, answer);
-    if (hit) return hit + ".";
+  // Most-specific first: multi-word alias topics (family_hx before social —
+  // "any family history of heart trouble?" must not match social's "family").
+  const entries = [...Object.entries(patient.if_asked), ...Object.entries(patient.background)];
+  let best: { answer: string; score: number } | null = null;
+  for (const [topic, answer] of entries) {
+    if (topicHit(topic, answer) === null) continue;
+    const aliasLen = Math.max(
+      0,
+      ...(TOPIC_ALIASES[topic] ?? []).filter((a) => m.includes(a)).map((a) => a.length),
+      ...topic.toLowerCase().split(/[_\s-]+/).filter((w) => w.length > 2 && m.includes(w)).map((w) => w.length),
+    );
+    if (!best || aliasLen > best.score) best = { answer, score: aliasLen };
   }
-  for (const [topic, answer] of Object.entries(patient.background)) {
-    const hit = topicHit(topic, answer);
-    if (hit) return hit + ".";
-  }
+  if (best) return best.answer + ".";
 
   // Common history topics mapped onto if_asked keys loosely.
   const loose: [RegExp, string][] = [
