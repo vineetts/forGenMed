@@ -68,7 +68,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
 
       {/* Global + Empathy — the examiner's independent impressions */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+        <Card className="border-violet-500/25 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-fuchsia-500/[0.07]">
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
               <GraduationCap className="h-4 w-4" /> Global Score (examiner&apos;s independent impression)

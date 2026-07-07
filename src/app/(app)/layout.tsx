@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { Stethoscope, LayoutDashboard, BookOpen, History } from "lucide-react";
 import { AppAuthControls } from "@/components/auth-controls";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b bg-background sticky top-0 z-30">
+      <header className="border-b border-border/60 bg-background/75 backdrop-blur-xl sticky top-0 z-30">
         <div className="container flex h-16 items-center justify-between">
           <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-            <Stethoscope className="h-5 w-5 text-primary" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-aurora text-white">
+              <Stethoscope className="h-4 w-4" />
+            </span>
             forGenMed
           </Link>
           {/* Visible at every width — below md there was NO way to reach these. */}
@@ -23,7 +26,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <span className="hidden sm:inline">History</span>
             </NavLink>
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
             <AppAuthControls />
           </div>
         </div>

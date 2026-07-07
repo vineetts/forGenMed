@@ -227,7 +227,10 @@ export function StationRunner(props: StationRunnerProps) {
           <Progress
             aria-label="Time remaining"
             value={pct}
-            className={cn("h-2 flex-1 basis-32 min-w-24", low && "[&>div]:bg-destructive")}
+            className={cn(
+              "h-2 flex-1 basis-32 min-w-24",
+              low ? "[&>div]:bg-destructive" : "[&>div]:bg-aurora",
+            )}
           />
           <PhaseStepper phases={props.phases} current={props.phase} />
           <Button
@@ -371,7 +374,7 @@ function PhaseStepper({ phases, current }: { phases: string[]; current: string }
           className={cn(
             "inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs font-semibold",
             i < idx && "bg-success/15 text-success border-success/30",
-            i === idx && "bg-primary text-primary-foreground border-primary",
+            i === idx && "bg-aurora text-white border-transparent shadow-sm shadow-fuchsia-500/30",
             i > idx && "bg-muted text-muted-foreground border-transparent",
           )}
         >
@@ -402,7 +405,9 @@ function Bubble({
       <div
         className={cn(
           "rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line max-w-[85%]",
-          isStudent ? "bg-primary text-primary-foreground rounded-tr-sm" : "bg-muted rounded-tl-sm"
+          isStudent
+            ? "bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white rounded-tr-sm"
+            : "bg-muted rounded-tl-sm"
         )}
       >
         {turn.content || (streaming && <Dots />)}

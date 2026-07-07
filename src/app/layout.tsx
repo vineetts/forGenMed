@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +16,13 @@ const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const tree = (
-    <html lang="en-AU">
-      <body className="min-h-screen bg-background font-sans">{children}</body>
+    // suppressHydrationWarning: next-themes stamps the class on <html> pre-paint.
+    <html lang="en-AU" suppressHydrationWarning>
+      <body className="min-h-screen bg-background font-sans">
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
   // In demo mode there are no Clerk keys, so skip the provider entirely.

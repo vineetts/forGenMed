@@ -5,55 +5,65 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 246 30% 8%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --primary: 199 89% 48%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --card-foreground: 246 30% 8%;
+    --primary: 262 84% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 250 40% 96%;
+    --secondary-foreground: 246 30% 12%;
+    --muted: 250 40% 96%;
+    --muted-foreground: 248 12% 44%;
+    --accent: 250 40% 95%;
+    --accent-foreground: 246 30% 12%;
+    --destructive: 0 74% 50%;
+    --destructive-foreground: 0 0% 100%;
     --success: 142 72% 29%;
     --success-foreground: 0 0% 100%;
     --warning: 32 95% 34%;
     --warning-foreground: 0 0% 100%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 199 89% 48%;
-    --radius: 0.5rem;
+    --border: 250 24% 90%;
+    --input: 250 24% 88%;
+    --ring: 262 84% 56%;
+    --radius: 1rem;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --primary: 199 89% 48%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --success: 142 72% 29%;
-    --success-foreground: 0 0% 100%;
-    --warning: 32 95% 34%;
-    --warning-foreground: 0 0% 100%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 199 89% 48%;
+    --background: 248 28% 6%;
+    --foreground: 250 40% 96%;
+    --card: 248 24% 9%;
+    --card-foreground: 250 40% 96%;
+    --primary: 262 92% 70%;
+    --primary-foreground: 248 28% 8%;
+    --secondary: 248 18% 14%;
+    --secondary-foreground: 250 40% 96%;
+    --muted: 248 18% 13%;
+    --muted-foreground: 248 12% 68%;
+    --accent: 248 18% 15%;
+    --accent-foreground: 250 40% 96%;
+    --destructive: 0 78% 62%;
+    --destructive-foreground: 248 28% 8%;
+    --success: 142 66% 52%;
+    --success-foreground: 248 28% 8%;
+    --warning: 38 96% 58%;
+    --warning-foreground: 248 28% 8%;
+    --border: 248 16% 17%;
+    --input: 248 16% 19%;
+    --ring: 262 92% 70%;
   }
 }
 
 @layer base {
   * { @apply border-border; }
   body { @apply bg-background text-foreground antialiased; }
+}
+
+@layer utilities {
+  /* The brand gradient — headline words, active phase, progress fill, CTAs. */
+  .text-aurora {
+    @apply bg-gradient-to-r from-violet-500 via-fuchsia-500 to-orange-400 bg-clip-text text-transparent;
+  }
+  .bg-aurora {
+    @apply bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-400;
+  }
 }

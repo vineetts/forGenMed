@@ -215,6 +215,14 @@ cleaner schema is easier than migrating dummy rows.
 **Trigger to revisit:** the moment the DB holds any real (non-demo) student attempts — flip to
 additive-only from that point onwards (hard checkpoint before alpha release).
 
+#### BD-34 · Visual identity: "aurora" violet gradient, dark-mode default · 2026-07-07 · resolved · milestone: this-build
+**Decision:** Gen-Z-oriented reskin (user-requested): electric-violet primary with a violet→
+fuchsia→orange "aurora" gradient as the brand accent (headline, active phase chip, progress bar,
+primary CTA, student bubbles), dark theme as the DEFAULT with a light/dark toggle (next-themes),
+radius 1rem, glassy blurred headers/cards. Semantic exam colours (success/warning/destructive)
+and WCAG-viable contrast kept untouched — examiner credibility outranks aesthetics.
+**Trigger to revisit:** alpha student feedback; any UWA-institutional branding conversation (pre-B2B).
+
 #### BD-8 · MOCK_AI everywhere except the alpha URL itself · 2026-07-04 · resolved · milestone: this-build → pre-alpha flip
 **Decision:** Local dev, CI, Vercel preview URLs, and the shareable demo all run with `MOCK_AI=true`
 (scripted patient + examiner, no Anthropic key, zero cost). **Real Claude** (Haiku patient / Sonnet
