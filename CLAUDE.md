@@ -79,6 +79,10 @@ Each change is a `CRn` entry with an **impact assessment** listing child IDs (e.
 4. When every child ID is placed (verify: `grep -rn "CR1-"` — every child must appear in its target;
    any missing = fix or flag) and every conflicting downstream doc is reconciled, set the CR
    `STATUS: docs-synced`. Never leave a CR half-propagated silently.
+   <!-- CR4-MAP | see DECISION_LEDGER CR4 | 2026-07-05 -->
+   **Verification is TWO-sided:** the new tag/content must be present AND the superseded content
+   must actually be removed or rewritten — grep for the OLD wording too. Placing a tag next to
+   stale text does not count as propagated (lesson from CR1-REQ's 37 leftover v1.0 tags, CR4).
 
 **`done` ≠ docs-synced. A CR is `STATUS: done` ONLY when BOTH hold:**
    **(a)** docs-synced (above); **AND**
@@ -112,10 +116,12 @@ entries in `docs/DECISION_LEDGER.md`** (the "Build-time decisions log" section).
    - Before expanding beyond UWA: review every `milestone: pre-multi-uni` entry.
 4. Keep entries terse (decision · why · trigger to revisit if any). BDs are additive; do not delete.
 
-## 9. First-run task
-On first session: read all docs (§2), then execute CR1, CR2, CR3 in DECISION_LEDGER (they are
-`propagating`). Then produce the implementation plan (§5) for the flagship E2E build. Show your
-work; wait for approval before merging to main.
+## 9. Session protocol
+<!-- CR4-MAP | see DECISION_LEDGER CR4 | 2026-07-05 -->
+On every session: read the ledger first (§8), then the docs (§2). Execute any CR marked
+`propagating`; honour the BD milestone gates (§8.1) before crossing a release milestone. For any
+build task, produce the implementation plan first (§5). Never merge to `main` without explicit
+approval (§6).
 
 ---
 

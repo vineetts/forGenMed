@@ -1,6 +1,6 @@
 # forGenMed — Case Authoring Format
 
-**Status:** Design for implementation + authoring template · Last updated: 2026-07-01
+**Status:** Design for implementation + authoring template · Last updated: 2026-07-05
 **Purpose:** The single source of truth for how a UWA OSCE case becomes a runnable, scorable
 case file. This is (a) the schema Claude Code builds the loader/validator against, and (b) the
 template the clinician (you) fills to author each case. One real case is fully worked below.
@@ -104,9 +104,11 @@ examiner:
   findings_release: "after_history"     # when progression cards are shown
   questions:                            # the examiner Q&A (the CR/Mx probing)
     - q: "Most likely diagnosis + 2 differentials?"
+      phase: CR                         # the phase this probe belongs to (BD-1)
       model: ["Acute rheumatic fever (most likely)", "Kawasaki disease", "Measles",
               "Scarlet fever", "Viral exanthem"]
     - q: "This is likely ARF — how will you manage?"
+      phase: Mx
       model:
         - "Admit (PCH) for investigation/confirmation: ECG, echo, nasopharyngeal PCR/culture for GAS, ASOT/anti-DNase B"
         - "Antibiotics: single dose IM benzathine benzylpenicillin (2.3 mL)"
@@ -114,6 +116,12 @@ examiner:
         - "Symptomatic: paracetamol and ibuprofen"
   ground_truth_diagnosis: "Acute rheumatic fever"
 ```
+<!-- CR4-CASE | see DECISION_LEDGER CR4 | 2026-07-05 -->
+A question's `phase:` (e.g. `CR`, `Mx`) makes it a **scripted examiner probe**: the runner
+presents it to the student during that phase, the answer is persisted as a phase-stamped
+transcript turn, and the end-of-station examiner uses the question's `model` bullets as the
+marking key for that phase's rubric section (BD-1). Questions without `phase` are treated as
+whole-station wrap-up and are never surfaced by the phase runner.
 
 ---
 
@@ -202,7 +210,16 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+  gates:                                # optional must-pass / critical-error gates (FR-RUB-05)
+    - id: G1
+      description: "ARF/rheumatic fever never considered as a differential"
+      trigger: "The clinical-reasoning answer omits acute rheumatic fever entirely."
 ```
+<!-- CR4-CASE | see DECISION_LEDGER CR4 | 2026-07-05 -->
+`gates` are judged independently of section marks by the examiner (tripped/passed + rationale)
+and rendered on the debrief; any tripped gate fails the station's must-pass outcome. Gate
+*content* is clinical — AI-drafted gates need clinician sign-off before use beyond the closed
+alpha (BD-3).
 
 ---
 

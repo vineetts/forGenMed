@@ -35,6 +35,10 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # TEST_SPEC §4 trigger: UNIT + INTEGRATION blocking on every push/PR (CR5).
+      - name: Unit + integration tests
+        run: pnpm test:unit
+
       - name: Build
         run: pnpm build
         env:

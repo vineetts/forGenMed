@@ -22,6 +22,10 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { FeedbackWidget } from "./feedback-widget";
 
+// retryScoringAction (examiner scoring, up to ~50s live) executes under this
+// segment — Vercel's default duration would kill it (BD-30). 60s = Hobby ceiling.
+export const maxDuration = 60;
+
 /** DEBRIEF (DESIGN 4): labels not false-precision %, holistic-over-criteria,
  *  ES labelled inferred, GS 0–6, model-answer worked example, fairness pulse. */
 export default async function DebriefPage({ params }: { params: Promise<{ id: string }> }) {
