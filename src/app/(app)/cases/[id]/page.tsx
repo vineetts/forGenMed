@@ -6,7 +6,7 @@ import { runnablePhases } from "@/server/phase";
 import { startAttemptAction } from "@/actions/start-attempt";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/pending-button";
 
 /** BRIEFING (DESIGN 4): the candidate door note, station stats, disclaimer. */
 export default async function BriefingPage({ params }: { params: Promise<{ id: string }> }) {
@@ -67,11 +67,11 @@ export default async function BriefingPage({ params }: { params: Promise<{ id: s
         }}
         className="mt-6"
       >
-        <Button type="submit" size="lg" className="w-full" disabled={!startable}>
+        <PendingButton size="lg" className="w-full" disabled={!startable}>
           {startable
             ? `Start station — ${caseRow.timeLimitMin} minutes`
-            : "This case declares no phase the engine can run"}
-        </Button>
+            : "This station isn't available yet"}
+        </PendingButton>
       </form>
       <p className="text-xs text-muted-foreground mt-3">
         You will walk each phase in order — {caseRow.stationPhases.join(" → ")} — and be scored

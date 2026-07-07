@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { CheckCircle2, GraduationCap, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,46 +12,53 @@ interface ExaminerQaPanelProps {
   phase: string;
   /** Questions the examiner asks in this phase (in order). */
   questions: { q: string; model: string[] }[];
-  /** How many student answers already exist for THIS phase (drives "answered" state). */
+  /** How many answers exist for THIS phase — the parent owns this count. */
   answersSoFar: number;
   disabled?: boolean;
+  /** Called once per successfully persisted answer (parent appends to transcript). */
+  onAnswered: (text: string) => void;
 }
 
 /**
- * The CR/Mx interaction (BD-1 / IFR-QA-01). The runner uses this panel
- * instead of the patient chat when the current phase is not Hx. Questions
- * were injected as `system` transcript turns by advance-attempt.ts; here we
- * present them read-only alongside a textarea that persists each answer as
- * a `student` transcript turn stamped with the current phase.
+ * The CR/Mx interaction (BD-1 / IFR-QA-01). Presents the phase's authored
+ * questions one at a time; each answer persists as a phase-stamped `student`
+ * transcript turn via a server action, then the parent appends it locally so
+ * the transcript reflects it immediately.
  *
- * Layout: one question at a time (top-to-bottom, current unanswered first).
- * Already-answered questions collapse to a check-marked stub — the parent
- * transcript view carries the full detail.
+ * Stateless about progress on purpose: `answersSoFar` (parent-owned) decides
+ * which question is current, so a remount or server refresh can never strand
+ * the panel on the wrong question.
  */
 export function ExaminerQaPanel(props: ExaminerQaPanelProps) {
-  const [current, setCurrent] = useState(Math.min(props.answersSoFar, props.questions.length - 1));
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startPending] = useTransition();
+  const submittingRef = useRef(false); // sync double-click guard (pending updates async)
 
-  const allAnswered = props.answersSoFar >= props.questions.length;
+  const current = props.answersSoFar;
+  const allAnswered = current >= props.questions.length;
 
-  function handleSubmit(idx: number) {
-    if (props.disabled || pending) return;
+  function handleSubmit() {
+    if (props.disabled || pending || submittingRef.current) return;
     const text = draft.trim();
     if (!text) {
       setError("Please write an answer first.");
       return;
     }
+    submittingRef.current = true;
     startPending(async () => {
-      const result = await submitAnswerAction(props.attemptId, text);
-      if (!result.ok) {
-        setError(result.error ?? "Could not submit answer.");
-        return;
+      try {
+        const result = await submitAnswerAction(props.attemptId, text);
+        if (!result.ok) {
+          setError(result.error ?? "Could not submit answer.");
+          return;
+        }
+        setError(null);
+        setDraft("");
+        props.onAnswered(text);
+      } finally {
+        submittingRef.current = false;
       }
-      setError(null);
-      setDraft("");
-      setCurrent(idx + 1);
     });
   }
 
@@ -61,7 +68,7 @@ export function ExaminerQaPanel(props: ExaminerQaPanelProps) {
         <GraduationCap className="h-4 w-4" /> Examiner — {props.phase}
       </div>
       {props.questions.map((q, i) => {
-        const answered = i < props.answersSoFar;
+        const answered = i < current;
         const isCurrent = !answered && i === current;
         return (
           <div
@@ -90,17 +97,18 @@ export function ExaminerQaPanel(props: ExaminerQaPanelProps) {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleSubmit(i);
+                  handleSubmit();
                 }}
                 className="mt-2 flex gap-2 items-end"
               >
                 <Textarea
+                  aria-label={`Answer to: ${q.q}`}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                       e.preventDefault();
-                      handleSubmit(i);
+                      handleSubmit();
                     }
                   }}
                   placeholder="Your answer (Ctrl/Cmd+Enter to submit)"
@@ -108,7 +116,11 @@ export function ExaminerQaPanel(props: ExaminerQaPanelProps) {
                   rows={3}
                   className="resize-none flex-1"
                 />
-                <Button type="submit" disabled={!draft.trim() || pending || props.disabled}>
+                <Button
+                  type="submit"
+                  aria-label="Submit answer"
+                  disabled={!draft.trim() || pending || props.disabled}
+                >
                   {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </form>
@@ -116,10 +128,15 @@ export function ExaminerQaPanel(props: ExaminerQaPanelProps) {
           </div>
         );
       })}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
       {allAnswered && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
-          <CheckCircle2 className="h-3.5 w-3.5 text-success" /> All questions answered — click Continue above.
+          <CheckCircle2 className="h-3.5 w-3.5 text-success" /> All questions answered — click
+          Continue above.
         </p>
       )}
     </div>

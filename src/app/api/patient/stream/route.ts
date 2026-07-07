@@ -39,6 +39,15 @@ export async function POST(req: NextRequest) {
   if (isExpired(data.attempt.startedAt, data.case.timeLimitMin)) {
     return Response.json({ error: "Station time has expired" }, { status: 409 });
   }
+  // Patient conversation is the Hx interaction only (BD-1 / DESIGN 4) — the UI
+  // enforces this, but the API must too or a crafted POST could chat with the
+  // patient mid-CR/Mx and pollute the phase-stamped transcript.
+  if (data.attempt.currentPhase !== "Hx") {
+    return Response.json(
+      { error: "The patient interview is only available during the history phase" },
+      { status: 409 },
+    );
+  }
 
   const phase = data.attempt.currentPhase;
   const history = (await getTranscript(body.attemptId)).map((t) => ({
@@ -84,19 +93,30 @@ export async function POST(req: NextRequest) {
           }
         }
         if (buffer.trim().length > 0) {
-          await db.insert(transcriptTurns).values({
-            attemptId: body.attemptId,
-            phase,
-            turnNo: studentTurnNo + 1,
-            role: "patient",
-            content: buffer,
-            usage: handle.usage(),
-          });
+          // Compute the reply's turn number at INSERT time, with a collision
+          // retry: fixing it up-front (studentTurnNo+1) let any concurrent
+          // write claim the slot and permanently lose a fully-streamed reply.
+          for (let tries = 0; tries < 3; tries++) {
+            try {
+              await db.insert(transcriptTurns).values({
+                attemptId: body.attemptId,
+                phase,
+                turnNo: await nextTurnNo(body.attemptId),
+                role: "patient",
+                content: buffer,
+                usage: handle.usage(),
+              });
+              break;
+            } catch (persistErr) {
+              if (tries === 2) console.error("Patient reply persist failed:", persistErr);
+            }
+          }
         }
         controller.close();
       } catch (err) {
-        // Student turn is already saved; the reply can simply be re-asked
-        // (INFR-RETRY-02) — no orphan patient rows are written.
+        // The STREAM itself failed (persist failures are handled above and
+        // never shown as a fake patient line). Student turn is already saved;
+        // the reply can simply be re-asked (INFR-RETRY-02).
         console.error("Patient stream error:", err);
         controller.enqueue(encoder.encode("\n\n[Connection dropped — please ask again]"));
         controller.close();

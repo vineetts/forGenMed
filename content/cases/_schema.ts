@@ -156,5 +156,14 @@ export function lintCase(c: CaseFile): string[] {
   const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
   if (dupes.length) warnings.push(`duplicate criterion ids: ${[...new Set(dupes)].join(", ")}`);
 
+  // A probe question whose phase isn't declared is silently never asked.
+  for (const q of c.examiner.questions) {
+    if (q.phase && !c.station_phases.includes(q.phase)) {
+      warnings.push(
+        `examiner question "${q.q.slice(0, 40)}…" targets phase "${q.phase}" which is not in station_phases — it will never be shown`,
+      );
+    }
+  }
+
   return warnings;
 }

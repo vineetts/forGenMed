@@ -31,6 +31,9 @@ export async function advanceAttemptAction(attemptId: string) {
   if (!data) throw new Error("Attempt not found");
 
   if (data.attempt.status === "scored") redirect(`/attempts/${attemptId}`);
+  // Once finished (endedAt set — scoring pending or retryable), the station is
+  // over: no more phase changes (mirrors the stream route's guard).
+  if (data.attempt.endedAt) redirect(`/attempts/${attemptId}`);
 
   // Timer-forced expiry is non-destructive: converge to finish (IFR-PHASE-02).
   if (isExpired(data.attempt.startedAt, data.case.timeLimitMin)) {
@@ -46,52 +49,50 @@ export async function advanceAttemptAction(attemptId: string) {
     return;
   }
 
-  // --- Collect system-content injects for entering `next` (idempotent) ---
-  // Findings-reveal at the Hx boundary + examiner questions for `next`. The
-  // whole block is guarded by "any system turn for phase=next already?" —
-  // if yes, we've already run this boundary and skip. Simple, safe for MVP;
-  // partial-insert-after-crash is a rare edge only fixable by a maintenance
-  // action (not blocking).
-  const existingSystem = await db
-    .select({ id: transcriptTurns.id })
-    .from(transcriptTurns)
-    .where(
-      and(
-        eq(transcriptTurns.attemptId, attemptId),
-        eq(transcriptTurns.phase, next),
-        eq(transcriptTurns.role, "system"),
-      ),
-    )
-    .limit(1);
+  // --- Inject system content for entering `next`, idempotent PER CONTENT ---
+  // Findings-reveal at the Hx boundary + examiner questions for `next`. Each
+  // item is individually (a) skipped if an identical system turn for this
+  // phase already exists (double-click / concurrent advance), and (b) retried
+  // on turn-number collision (e.g. the last patient reply persisting
+  // concurrently) — a collision must delay an inject, never drop it: losing
+  // the findings here would have the student scored on ground truth they
+  // were never shown.
+  const injects: string[] = [];
+  const findings = data.case.progressionCards?.examination_findings;
+  if (current === "Hx" && findings?.reveal === "after_history") {
+    injects.push(findings.text); // (only after_history semantics so far — BD-15)
+  }
+  for (const q of questionsForPhase(data.case.examinerScript, next)) {
+    injects.push(q.q);
+  }
 
-  if (existingSystem.length === 0) {
-    const injects: string[] = [];
+  for (const content of injects) {
+    const dup = await db
+      .select({ id: transcriptTurns.id })
+      .from(transcriptTurns)
+      .where(
+        and(
+          eq(transcriptTurns.attemptId, attemptId),
+          eq(transcriptTurns.phase, next),
+          eq(transcriptTurns.role, "system"),
+          eq(transcriptTurns.content, content),
+        ),
+      )
+      .limit(1);
+    if (dup.length > 0) continue;
 
-    // 1. Findings reveal (currently only after_history semantics — BD-15).
-    const findings = data.case.progressionCards?.examination_findings;
-    if (current === "Hx" && findings?.reveal === "after_history") {
-      injects.push(findings.text);
-    }
-
-    // 2. Examiner probe question(s) for the phase we're entering (BD-1).
-    for (const q of questionsForPhase(data.case.examinerScript, next)) {
-      injects.push(q.q);
-    }
-
-    let n = await nextTurnNo(attemptId);
-    for (const content of injects) {
+    for (let tries = 0; tries < 3; tries++) {
       try {
         await db.insert(transcriptTurns).values({
           attemptId,
           phase: next,
-          turnNo: n,
+          turnNo: await nextTurnNo(attemptId),
           role: "system",
           content,
         });
-        n++;
+        break;
       } catch {
-        // UNIQUE(attempt_id, turn_no) lost a race — refresh and continue.
-        n = await nextTurnNo(attemptId);
+        // UNIQUE(attempt_id, turn_no) collision — retry the SAME content.
       }
     }
   }

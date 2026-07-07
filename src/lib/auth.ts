@@ -19,17 +19,10 @@ export type AuthResult =
  */
 export async function resolveUser(): Promise<AuthResult> {
   if (DEMO) {
-    const existing = await db.select().from(users).where(eq(users.clerkId, DEMO_CLERK_ID));
-    if (existing.length) return { status: "ok", user: existing[0] };
-    const inserted = await db
-      .insert(users)
-      .values({
-        clerkId: DEMO_CLERK_ID,
-        email: "demo@forgenmed.local",
-        displayName: "Demo Student",
-      })
-      .returning();
-    return { status: "ok", user: inserted[0] };
+    return {
+      status: "ok",
+      user: await getOrCreateUser(DEMO_CLERK_ID, "demo@forgenmed.local", "Demo Student"),
+    };
   }
 
   const { userId } = await auth();
@@ -45,20 +38,36 @@ export async function resolveUser(): Promise<AuthResult> {
   const list = allowlist();
   if (list && !list.includes(email)) return { status: "not_allowlisted", email };
 
-  const existing = await db.select().from(users).where(eq(users.clerkId, userId));
-  if (existing.length) return { status: "ok", user: existing[0] };
+  return {
+    status: "ok",
+    user: await getOrCreateUser(
+      userId,
+      email || "unknown@forgenmed.local",
+      clerk?.firstName ? `${clerk.firstName} ${clerk.lastName ?? ""}`.trim() : null,
+    ),
+  };
+}
+
+/**
+ * Select-or-insert that survives the first-login race: a new user's first page
+ * load fires several parallel server requests, each racing this path. The
+ * loser's insert no-ops on UNIQUE(clerk_id) and re-selects the winner's row —
+ * never a 500 on someone's very first interaction with the platform.
+ */
+async function getOrCreateUser(clerkId: string, email: string, displayName: string | null) {
+  const existing = await db.select().from(users).where(eq(users.clerkId, clerkId));
+  if (existing.length) return existing[0];
 
   const inserted = await db
     .insert(users)
-    .values({
-      clerkId: userId,
-      email: email || "unknown@forgenmed.local",
-      displayName: clerk?.firstName
-        ? `${clerk.firstName} ${clerk.lastName ?? ""}`.trim()
-        : null,
-    })
+    .values({ clerkId, email, displayName })
+    .onConflictDoNothing()
     .returning();
-  return { status: "ok", user: inserted[0] };
+  if (inserted.length) return inserted[0];
+
+  const winner = await db.select().from(users).where(eq(users.clerkId, clerkId));
+  if (!winner.length) throw new Error("User row vanished after conflict — check users table");
+  return winner[0];
 }
 
 /** Pages/actions that require an admitted user. Throws redirects otherwise. */

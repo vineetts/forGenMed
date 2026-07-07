@@ -90,6 +90,10 @@ export const attempts = pgTable(
     currentPhase: text("current_phase").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
     endedAt: timestamp("ended_at", { withTimezone: true }),
+    // Scoring claim: set by the caller that wins the right to run the examiner
+    // (conditional UPDATE — prevents double Sonnet spend on concurrent finish;
+    // stale claims (>90s) are reclaimable so a crashed scorer never bricks it.
+    scoringStartedAt: timestamp("scoring_started_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
