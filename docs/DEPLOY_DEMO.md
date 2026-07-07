@@ -63,12 +63,17 @@ redeploy (optional, just makes link previews nicer).
 
 ## What you'll be able to do
 
-- Browse the case library (8 cases across cardiology, respiratory, GI,
-  neurology, endocrine, psychiatry, renal and geriatrics).
-- Open a station, read the door note, and take a history from the simulated
-  patient (the mock patient answers from each case's clinical facts).
-- End the station and get an examiner scorecard with a section-by-section
-  breakdown, communication scores and coaching tips.
+<!-- CR4-DEPLOY | see DECISION_LEDGER CR4 | 2026-07-05 -->
+- Browse the case library — currently the **one complete flagship station**
+  (Aboriginal Health / ARF), per the flagship-first content strategy (CR3);
+  follow-on cases are cheap YAML additions once the loop is proven.
+- Open the station, read the door note, and walk **every declared phase**:
+  take a history from the simulated patient, review the revealed examination
+  findings, then answer the examiner's clinical-reasoning and management
+  probes.
+- Finish the station and get an examiner scorecard: section marks on the UWA
+  7-point scale, Empathy + Global scores, must-pass gate outcomes, coaching
+  tips and the model-answer worked example.
 
 ---
 
@@ -83,9 +88,11 @@ examiner reason from scratch:
    - Change `MOCK_AI` to `false`
 3. **Redeploy** (Vercel → Deployments → ⋯ → Redeploy).
 
-Now every patient reply and every score comes from Claude. Costs are about
-AU$0.01–0.05 per station on the cheaper model; you can tune the model in
-`PLATFORM_FREE_MODEL` / `PLATFORM_PREMIUM_MODEL`.
+Now every patient reply and every score comes from Claude. Cost targets are
+≤ ~AU$0.05 (patient) / ≤ ~AU$0.25 (examiner) per attempt (REQUIREMENTS
+NFR-COST-02; re-measured at pre-alpha per BD-13). The models are set via
+`PATIENT_MODEL` / `EXAMINER_MODEL` (defaults: Haiku patient, Sonnet examiner).
+<!-- CR4-DEPLOY | see DECISION_LEDGER CR4 | 2026-07-05 -->
 
 ---
 
@@ -94,6 +101,6 @@ AU$0.01–0.05 per station on the cheaper model; you can tune the model in
 - **Build fails on `db:migrate`** → `DATABASE_URL` is missing or wrong. Re-check
   the Neon connection string (it must end with `?sslmode=require`).
 - **Pages load but show no cases** → the seed step didn't run; open the Vercel
-  build log and confirm `seed:cases` printed "Seeded 8 case(s)". Redeploy.
+  build log and confirm `seed:cases` printed "Seeded 1 case(s)". Redeploy.
 - **A login screen appears** → `NEXT_PUBLIC_DEMO_MODE` isn't set to `true` for
   the environment you're viewing. Add it and redeploy.

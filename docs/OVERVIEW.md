@@ -1,6 +1,6 @@
 # forGenMed — Project Overview
 
-**Status:** Living document · **Lead doc — read first** · Last updated: 2026-07-01
+**Status:** Living document · **Lead doc — read first** · Last updated: 2026-07-05
 
 > The single entry point for understanding forGenMed: what it is, why it exists, how it's
 > built, and where it's going. This doc is authoritative on direction. Supporting docs:
@@ -68,21 +68,30 @@ hand-building each. Handled by keeping the rubric as *data*, not logic (see §6)
 ---
 
 ## 4. What exists today
+<!-- CR4-OVER | see DECISION_LEDGER CR4 | 2026-07-05 -->
 
-A full working product (internally "Build B") is built and one step from live:
+The **complete flagship station (CR1) is built and merged** — the engine walks every phase its
+case declares and scores the whole encounter:
 
 - **Stack:** Next.js 15 (App Router, TS, React 19), Tailwind, Drizzle ORM, Postgres on Neon,
   Clerk auth, Vercel hosting, Anthropic Claude.
-- **AI patient:** streaming, cache-friendly system prompt, anti-prompt-injection guard.
-- **AI examiner:** forced tool-use (`submit_score`) producing structured, rubric-shaped JSON;
-  raw response persisted for reproducibility.
-- **Data captured:** cases, stations, rubrics, attempts, transcripts, scores, and student
-  `score_feedback` (fair/unfair) — all server-side.
-- **Deploy:** turnkey self-seeding Vercel + Neon; keyless local **mock mode** for safe local dev.
-- **Content:** 8 seeded cases; a library of real UWA OSCE materials (9 specialties) to draw from.
+- **Multi-phase engine:** the flagship runs Hx → examination-findings reveal → CR → Mx in one
+  encounter. AI patient (Haiku, streaming, anti-prompt-injection) in Hx; scripted examiner
+  probes (BD-1) in CR/Mx.
+- **AI examiner:** one end-of-station Sonnet call under the `submit_score` tool contract
+  (validated + one error-fed retry); scores every section + Empathy (inferred) + Global (0–6) +
+  must-pass gates; raw response persisted for reproducibility.
+- **Data captured:** cases, attempts, phase-stamped transcripts, scores (incl. gate outcomes),
+  and student `score_feedback` (fair/unfair) — all server-side.
+- **Deploy:** turnkey self-seeding Vercel + Neon; keyless **mock mode** walks the whole loop
+  (BD-8: mock everywhere; real Claude only on the alpha URL).
+- **Content:** the seeded **Aboriginal Health (ARF) flagship** (all phases + 3 must-pass gates);
+  a library of real UWA OSCE materials (9 specialties) queued as cheap follow-ons (CR3).
 
-**The one remaining blocker to going live:** disable Vercel Deployment Protection and confirm a
-real Claude key drives the live examiner.
+**Blocking the alpha:** the pre-alpha review gate (DECISION_LEDGER BD-log — incl. BD-12 cultural
+review of the flagship case and BD-32 scale-semantics check), the live acceptance walk
+(CR1-BUILD), and flipping the production URL to a real key (Deployment Protection off,
+`MOCK_AI=false` — BD-8).
 
 ---
 
@@ -97,16 +106,17 @@ Browser (React client)
         ▼
 Next.js app (Vercel)
   ├─ auth-gated pages (RSC)
-  ├─ /api/patient/stream   → stream patient reply (Haiku, or mock)
-  ├─ /api/examiner/score   → structured score (Sonnet)
+  ├─ /api/patient/stream        → stream patient reply (Haiku, or mock)
+  ├─ server actions             → advance phase · submit probe answer ·
+  │                               finish → examiner scoring (Sonnet, submit_score)
   ├─ Clerk middleware (bypassed in mock/demo)
   └─ env-gated demo/mock seams
-        │  Drizzle                  │  @anthropic-ai/sdk
+        │  Drizzle                  │  @anthropic-ai/sdk (via resolveKey — CR2)
         ▼                           ▼
 Neon Postgres                  Claude (Haiku patient / Sonnet examiner) — or MOCK
-  users, cases, stations,
-  rubrics, attempts, scores,
-  score_feedback
+  users, cases (rubric JSONB),
+  attempts, transcript_turns,
+  scores (incl. gates), score_feedback
 ```
 
 **One codebase, three environments:** local (mock AI, keyless) → Vercel preview (per-branch URL)
@@ -118,8 +128,10 @@ GitHub Pages build is retired; its "fast, safe, local" spirit survives as local 
 ## 6. Key technical decisions (MVP)
 
 - **AI cost/quality split:** **Haiku for the patient, Sonnet for the examiner**, plus prompt
-  caching. ~8–14¢ per attempt. The examiner is where quality spend is justified — it *is* the
-  moat; a patient sim just needs to be believable.
+  caching. Cost target per attempt: **NFR-COST-02** (≤ ~AU$0.05 patient / ≤ ~AU$0.25 examiner —
+  the single authoritative figure), re-measured for the full multi-phase station at pre-alpha
+  (BD-13). The examiner is where quality spend is justified — it *is* the moat; a patient sim
+  just needs to be believable.
 - **AI key source — managed by default, BYO optional:**
   <!-- CR2-OVER | see DECISION_LEDGER CR2 | 2026-07-01 -->
   the alpha runs on a **managed server-side key** (frictionless; per-attempt cost is trivial). A
@@ -184,9 +196,14 @@ anything up a tier is a deliberate decision, never a drift.
 ---
 
 ## 9. Immediate next actions
-1. Finish deploy — disable Vercel Deployment Protection; confirm live Sonnet examiner.
-2. Author/adapt 5–6 UWA cases' **history phase** into the YAML format.
-3. Add disclaimer + closed-beta Terms/Privacy.
-4. Recruit 5–10 UWA final-years; set the Clerk allowlist.
-5. Identify/cultivate the UWA champion (the source of the rubrics is a likely thread).
-6. Watch the student fairness-feedback signal as the examiner-trust pulse.
+<!-- CR4-OVER | see DECISION_LEDGER CR4 | 2026-07-05 -->
+1. Finish deploy — disable Vercel Deployment Protection; run the live acceptance walk
+   (`pnpm e2e:acceptance`) to close CR1-BUILD; confirm the live Sonnet examiner.
+2. **Pre-alpha review** — walk every `milestone: pre-alpha` BD entry (BD-6 key/cost · BD-9
+   zero-retention · BD-10 Terms/Privacy · BD-11 allowlist · **BD-12 cultural review of the ARF
+   case** · BD-13 cost monitoring · BD-31 case pacing · BD-32 scale semantics). CLAUDE.md §8.1.
+3. Recruit 5–10 UWA final-years; set the Clerk allowlist.
+4. Identify/cultivate the UWA champion (the source of the rubrics is a likely thread).
+5. Watch the student fairness-feedback signal as the examiner-trust pulse.
+6. Once the live E2E loop is proven: author follow-on cases as cheap YAML (CR3 / BD-31) — all
+   phases per case, not history-only (CR1).

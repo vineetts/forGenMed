@@ -4,6 +4,10 @@ import { getAttemptWithCase, getTranscript } from "@/server/attempts";
 import { deadline, nextPhase, questionsForPhase } from "@/server/phase";
 import { StationRunner } from "./station-runner";
 
+// finishAttemptAction (examiner scoring, up to ~50s live) executes under this
+// segment — Vercel's default duration would kill it (BD-30). 60s = Hobby ceiling.
+export const maxDuration = 60;
+
 export default async function StationRunPage({
   params,
 }: {

@@ -24,7 +24,11 @@ import type { KeySource } from "../lib/key-source";
  *    partial score is ever persisted
  * ========================================================================== */
 
-const EXAMINER_TIMEOUT_MS = 60_000;
+// 50s per call so a single attempt fits inside the segment's maxDuration=60
+// (BD-30). If a slow-but-invalid first call pushes the in-band retry past the
+// window, the action dies and the attempt stays retryable via the manual
+// "Retry scoring" button (INFR-RETRY-01) — never destructive.
+const EXAMINER_TIMEOUT_MS = 50_000;
 const MAX_EXAMINER_TOKENS = 4_000;
 const THINKING_BUDGET = 2_048;
 

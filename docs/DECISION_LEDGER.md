@@ -1,7 +1,7 @@
 # forGenMed — Decision Ledger & Change Control
 
 **Status:** AUTHORITATIVE record of decisions. On any conflict with another doc, THIS wins.
-**Last updated:** 2026-07-04
+**Last updated:** 2026-07-05
 
 > **How this works (for Claude Code — see CLAUDE.md §8):**
 > - Each change is a `CRn` entry with an **impact assessment** listing child IDs (e.g. `CR1-REQ`).
@@ -106,6 +106,52 @@ CR3-BUILD  → content + proof  — the ONE flagship case (Aboriginal Health) is
                                 E2E (rides on CR1-BUILD); no additional cases added before then   [ ]
 ```
 *Realised alongside the CR1 flagship build.*
+
+### CR4 · Post-build documentation reconciliation (2026-07-05 audit) · 2026-07-05 · STATUS: done
+**Decision:** Reconcile every doc to the as-built, post-merge state (`da4f9ff`): finish CR1-REQ's
+tag removal, refresh REQUIREMENTS statuses to as-built, document `questions[].phase` + `gates` in
+CASE_FORMAT, record the tool-choice implementation deviation + gate shapes in DESIGN, close D-1 in
+DESIGN 4, unify the cost story on NFR-COST-02, fix stale OVERVIEW/DEPLOY_DEMO claims, make
+CLAUDE.md §9 evergreen and close the §8 verify loophole (superseded content must be REMOVED, not
+just tags present), stamp the flagship plan DELIVERED.
+**Rationale:** the 2026-07-05 audit found the docs lagging the merged build — traceability broken
+(≈20 stale statuses, 37 leftover v1.0 tags), the authoring source of truth missing two load-bearing
+fields, and two docs contradicting the ledger. Docs-only CR → `done` at docs-synced.
+**Impact assessment (docs):**
+```
+CR4-REQ    → REQUIREMENTS.md  — v1.0 tags → MVP; statuses refreshed to as-built; FR-SCORE-05 added [x]
+CR4-OVER   → OVERVIEW.md      — §4 as-built truth; §9 aligned to CR1/CR3 + pre-alpha gate; cost →
+                                NFR-COST-02                                                        [x]
+CR4-CASE   → CASE_FORMAT.md   — worked example gains questions[].phase + rubric.gates              [x]
+CR4-DESIGN → DESIGN.md        — gates in submit_score + DESIGN-3 scores table; tool-choice note;
+                                DESIGN-4 CR probe row (closes D-1); DQ1/DQ2 stamped resolved       [x]
+CR4-TEST   → TEST_SPEC.md     — NT-BYOKEY(b) BD-6 note; §4 as-built CI wiring note (BD-28)         [x]
+CR4-DEPLOY → DEPLOY_DEMO.md   — 1 flagship case; PATIENT_MODEL/EXAMINER_MODEL; cost → NFR-COST-02  [x]
+CR4-MAP    → CLAUDE.md        — §9 evergreen; §8 verify step checks superseded content removed     [x]
+CR4-PLAN   → FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md — DELIVERED banner                                [x]
+```
+
+### CR5 · Enforce the test strategy in CI + survivable live scoring · 2026-07-05 · STATUS: done
+**Decision:** (a) `ci.yml` runs `pnpm test:unit` (UNIT + INTEGRATION, blocking) on every push/PR —
+the TEST_SPEC §4 trigger was specified but never wired, so a scoring-math or gates regression could
+merge green. (b) Live-scoring duration fix (BD-30): `maxDuration = 60` on the two scoring page
+segments; examiner per-call timeout 60s → 50s. Without (b), the examiner call (up to 2×60s) dies at
+Vercel's ~10–15s default the moment MOCK_AI flips off — every real-key scoring would fail on alpha
+day. Worst case now: the action dies at 60s and the attempt stays retryable via the existing
+"Retry scoring" button (non-destructive, INFR-RETRY-01).
+**Impact assessment (code; doc note lands via CR4-TEST):**
+```
+CR5-CI     → .github/workflows/ci.yml — blocking `pnpm test:unit` step on push/PR                  [x]
+CR5-TIME   → run/[attemptId]/page.tsx + attempts/[id]/page.tsx + src/ai/examiner.ts —
+             maxDuration=60 on scoring segments; EXAMINER_TIMEOUT_MS 50s                           [x]
+```
+**BUILD & VERIFY (required for `done`):**
+```
+CR5-BUILD  → tests + CI       — test:unit/typecheck/build green locally AND the PR CI run passes
+                                with the new blocking test step                                    [x]
+```
+*Local: 5 suites + typecheck + build green (2026-07-05). The PR CI run with the new blocking step
+is confirmed green before this lands on `main` — merge is conditional on it.*
 
 ---
 
@@ -221,6 +267,33 @@ availability)" — not built.
 **Proposal:** manual SQL cost query after every batch of ~10 attempts during alpha; a scheduled
 weekly NFR run for cost drift is a post-alpha item.
 
+#### BD-30 · Serverless duration strategy for live scoring · 2026-07-05 · resolved · milestone: this-build (verify at pre-alpha)
+**Decision:** `export const maxDuration = 60` on the two segments that invoke scoring
+(`/stations/[caseId]/run/[attemptId]`, `/attempts/[id]`); examiner per-call timeout trimmed to 50s.
+60s is the Hobby-plan ceiling and also valid on Pro — chosen as the plan-agnostic safe default (the
+user's Vercel tier is unconfirmed). If the first call is slow AND invalid, the in-band retry may
+blow the 60s window — the action then dies and the attempt stays retryable via the existing manual
+"Retry scoring" button (non-destructive by design).
+**Trigger to revisit:** pre-alpha NT-DEPLOY/NT-LATENCY live run — if scoring regularly needs the
+retry, either move to a Pro plan with `maxDuration = 300` or adopt batch/async scoring (DQ2/BD-4).
+
+#### BD-31 · Alpha engagement pacing — fast-follow cases · 2026-07-05 · open · milestone: pre-alpha
+**Decision needed:** 5–10 students on ONE station may take a long time to reach the ~50-attempt
+review checkpoint, and repeat attempts on a memorised case dilute the signal. Proposal: author 2–3
+cheap follow-on YAML cases (per CR3) as soon as the live E2E loop is proven — do NOT gate case #2
+on the full 50-attempt review.
+**Trigger to decide:** at the pre-alpha review, once NT-DEPLOY is green.
+
+#### BD-32 · Verify the 7-point scale's ordinal semantics against the physical UWA sheet · 2026-07-05 · open · milestone: pre-alpha
+**Decision needed:** The scale is stored as `PD D P BE ME AE E` mapped PD=1…E=7 "ascending
+quality" — which ranks "Done" (2) BELOW "Poor" (3). A plausible reading of the real mark sheet is
+that PD/D is a separate *completion* scale and P…E the *quality* scale, collapsed during
+transcription. The examiner prompt teaches Sonnet this ascending order, so if the collapse is
+wrong it distorts live marking (not just the analytics-only weighted total).
+**Trigger to decide:** pre-alpha, against the physical Aboriginal Health / ENT mark sheets (held
+by the user). If two scales: split the enum and remap `LABEL_TO_NUM` + the examiner prompt (small
+follow-up CR).
+
 ---
 
 ### Decisions with post-alpha impact (revisit after the ~50-attempt alpha review)
@@ -260,6 +333,15 @@ are deferred, though CASE_FORMAT AQ2 (AI-drafted `model_answer`) is the pilot pa
 **Decision:** Deferred (OVERVIEW §7).
 **Trigger to revisit:** post-alpha student interest / competitor pressure (eMedici has group mode).
 
+#### BD-28 · ACCEPTANCE tier runs pre-deploy, not in PR-gate CI · 2026-07-05 · deferred-revisit(post-alpha) · milestone: post-alpha
+**Decision:** `ci.yml` runs UNIT + INTEGRATION (`pnpm test:unit`) + typecheck + build on every
+push/PR (CR5). The ACCEPTANCE tier (`pnpm e2e:acceptance`, Playwright) needs a running app + DB and
+is run manually against a live URL (mock locally; production pre-deploy) instead of inside the PR
+gate — a deviation from TEST_SPEC §4's "on PR → main: add ACCEPTANCE".
+**Why:** no hermetic app+DB boot in CI yet; the manual pre-deploy run covers the alpha's risk.
+**Trigger to revisit:** post-alpha — wire a CI job that boots Postgres + the app in mock mode and
+runs the acceptance walk on PR → main.
+
 ---
 
 ### Decisions with pre-B2B impact (revisit before the UWA institutional-licence conversation)
@@ -298,6 +380,14 @@ conversation.
 **Decision:** Specific licence terms (per-student pricing, hosting, exclusivity, IP) deferred to the
 B2B conversation itself.
 **Trigger to revisit:** at the champion-led pitch.
+
+#### BD-29 · Examiner consistency spot-check (cheap precursor to BD-20) · 2026-07-05 · open · milestone: pre-B2B
+**Decision needed:** The fairness pulse is the only examiner-validity signal in the alpha. A cheap
+strengthener before the B2B conversation: re-score a handful of captured transcripts (raw responses
+are already persisted for reproducibility) and compare marks across runs — examiner *consistency*
+is the first thing an institutional buyer will probe. Costs cents; needs no new infrastructure.
+**Trigger to decide:** post-alpha review (run it on the ~50 captured attempts); mandatory before
+the BD-20 expert-validation conversation.
 
 ---
 

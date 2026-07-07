@@ -7,7 +7,7 @@ call, guided by this.
 **Grounding:** Structures below are taken from the *actual* UWA mark sheets (Aboriginal Health,
 ENT), not from the prior POC/delivery log. The prior build (`for-gen-med.vercel.app`) is a
 process-test and a reference only — not a foundation to inherit.
-**Last updated:** 2026-07-01
+**Last updated:** 2026-07-05
 
 ---
 
@@ -105,6 +105,11 @@ holistic global and the criteria-average is signal, not error.
 - **Model:** Sonnet (quality where it matters). Patient sim is Haiku.
 - **Forced tool-use:** examiner MUST call `submit_score` with the schema below — no free-form
   scoring. Extended thinking enabled for reasoning before the call.
+  <!-- CR4-DESIGN | see DECISION_LEDGER CR4 | 2026-07-05 -->
+  *Implementation note: the Anthropic API forbids forced `tool_choice` when extended thinking is
+  on, so the contract is enforced as `tool_choice: auto` + a validate-and-retry loop (Zod schema
+  + semantic validation, one error-fed retry; a missing tool call is rejected the same way). The
+  contract holds — the enforcement point is validation, not the API flag.*
 - **Inputs:** full transcript (turn-numbered), the station's rubric JSON, the case ground-truth.
 - **Reproducibility:** raw tool response persisted verbatim.
 - **Citations:** every criterion judgement references transcript turn number(s).
@@ -135,6 +140,9 @@ holistic global and the criteria-average is signal, not error.
     "score": 4,
     "rationale": "Safe, systematic, patient-centred; missed some ARF-specific systems review."
   },
+  "gates": [                                // one verdict per rubric.gates[] (omit if none declared)
+    { "id": "G1", "tripped": false, "rationale": "ARF named explicitly at T8." }
+  ],
   "top_coaching": [                          // 2–3 highest-value improvements
     "Always screen red-flag features early in a febrile child.",
     "Link the recent sore throat to possible ARF explicitly."
@@ -182,6 +190,7 @@ scores           id, attempt_id,
                  raw_examiner_response(JSONB),   ← verbatim, reproducibility
                  sections(JSONB),                ← DESIGN-2 structured output
                  empathy(JSONB), global(JSONB),
+                 gates(JSONB), must_pass_failed, ← examiner gate verdicts (FR-RUB-05)
                  weighted_total_num(numeric),    ← analytics only
                  model, created_at
 
@@ -221,7 +230,14 @@ BRIEFING → (start) → PHASE[i] → (advance) → PHASE[i+1] → ... → SCORI
 | Hx | Converses with AI patient | Haiku patient replies in-character | Hx section |
 | Ex | States exams to request | Reveals findings from `progression_cards` | Ex section |
 | Ix | Interprets investigation | Presents image/result at the right moment | Ix section |
+| CR | Answers scripted examiner probe(s) in free text | Presents the phase's `examiner.questions` (BD-1) | CR section |
 | Mx | Discusses management/counselling | Examiner-style probes (from examiner_script) | Mx + ES + GS |
+
+<!-- CR4-DESIGN | see DECISION_LEDGER CR4 | 2026-07-05 -->
+*Probe-style phases (CR, and Mx as implemented) are **scripted** per BD-1: the case authors the
+question(s) + `model` marking key; answers are persisted as phase-stamped turns and judged by the
+single end-of-station examiner call. This resolves D-1 — the machine keys off the case's actual
+`station_phases` codes matched to rubric-section codes, not a fixed enum.*
 
 ### Transition rules
 - Timer runs across the whole station (per the case time limit), not per phase.
@@ -281,8 +297,10 @@ group role-play · multi-tenancy · payments · progress dashboards. See OVERVIE
 
 ## Open design questions (flag before/if they arise)
 - **DQ1** — Is the Empathy Score examiner-inferred (from transcript tone) in MVP, since there's
-  no real patient to rate? *Proposed: examiner-inferred for MVP, labelled as such.*
+  no real patient to rate? **✔ resolved** — examiner-inferred, labelled as such end-to-end
+  (schema flag → scorecard copy). Implemented.
 - **DQ2** — Sync vs async examiner scoring (batch = 50% cheaper but ~30–60s wait).
-  *Proposed: sync for MVP; revisit if cost/latency matters.*
+  **✔ resolved (BD-4)** — one sync end-of-station call; revisit if NFR-COST-03 fails.
+  Serverless duration strategy in BD-30.
 - **DQ3** — Global Score is 0–6 (UWA) but examples also show a 7-point criterion scale; keep GS
   as its own 0–6 field (already in DESIGN 1). ✔ resolved.

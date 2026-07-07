@@ -1,6 +1,6 @@
 # forGenMed — Test Specification (Acceptance / FR-NFR)
 
-**Status:** Design-level test spec · Pairs with REQUIREMENTS.md · Last updated: 2026-07-01
+**Status:** Design-level test spec · Pairs with REQUIREMENTS.md · Last updated: 2026-07-05
 
 > Defines **acceptance tests** for the product FR/NFR (derived from REQUIREMENTS.md). This is the
 > "does it meet the requirement" layer. Claude Code additionally writes **unit + integration**
@@ -103,6 +103,10 @@ Each has: ID · the FR it verifies · precondition · steps · pass criteria.
 - **Steps (b):** a student supplies their own Anthropic key via the BYO path.
 - **Pass (b):** their key is used for that student's calls; never appears in the client bundle or
   logs; managed-key students are unaffected.
+- *As-built note (BD-5/BD-6): the `resolveKey` seam + managed default are built; the user-facing
+  BYO entry UI/store is deferred to the pre-alpha revisit. Part (b) is verified at UNIT tier via a
+  stub-credential hook (`scripts/test-key-source.ts`) until then.*
+  <!-- CR4-TEST | see DECISION_LEDGER CR4 | 2026-07-05 -->
 
 ### NT-COST — Cost per attempt
 - **Verifies:** NFR-COST
@@ -144,7 +148,11 @@ scheduled (weekly):        re-run NFR (cost drift, availability)
 - Each test file tagged with tier (e.g. `@tier:acceptance`).
 - Blocking gate: a failing ACCEPTANCE or NFR test blocks merge-to-main / release.
 - MVP pragmatism: unit + integration must be green always; acceptance/NFR can start as a small
-  core set (AT-EXAM, AT-PATIENT, NT-COST, NT-PRIVACY, NT-DEPLOY are the must-haves for v1.0).
+  core set (AT-EXAM, AT-PATIENT, NT-COST, NT-PRIVACY, NT-DEPLOY are the must-haves for the MVP).
+- **As-built wiring (2026-07-05, CR5):** push/PR CI runs typecheck + build + `pnpm test:unit`
+  (UNIT + INTEGRATION, blocking). The ACCEPTANCE walk (`pnpm e2e:acceptance`) needs a running
+  app + DB and is run against a live URL pre-deploy instead of inside the PR gate — recorded as
+  **BD-28**, revisit post-alpha. <!-- CR4-TEST | see DECISION_LEDGER CR4 | 2026-07-05 -->
 
 ---
 
