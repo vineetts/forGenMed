@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db, scoreFeedback, SCALE_LABEL_MEANING, type ScaleLabel } from "@/lib/db";
-import { getAttemptWithCase, getScore, getTranscript } from "@/server/attempts";
+import { getAttemptWithCase, getScore, getTranscript, listUserAttempts } from "@/server/attempts";
+import { isPersonalBest } from "@/lib/stats";
 import { retryScoringAction } from "@/actions/finish-attempt";
 import { PendingButton } from "@/components/pending-button";
+import { ScoreReveal } from "@/components/score-reveal";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,6 +52,22 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
   // finished mid-Hx was not assessed on CR/Mx, whatever the case declares).
   const ran = score.sections.map((s) => s.code);
   const turns = await getTranscript(id);
+
+  // Personal best (BD-35): did this attempt beat every prior scored attempt
+  // at THIS station? Celebration only — the marks themselves are untouched.
+  const priorTotals = (await listUserAttempts(user.id))
+    .filter((a) => a.caseId === data.case.id && a.id !== id && a.weightedTotalNum != null)
+    .map((a) => parseFloat(a.weightedTotalNum!));
+  const personalBest =
+    score.weightedTotalNum != null &&
+    isPersonalBest(parseFloat(score.weightedTotalNum), priorTotals);
+  const gs = score.global.score;
+  const tierLine =
+    gs >= 5
+      ? "Outstanding station. 🔥"
+      : gs === 4
+        ? "Strong, pass-level performance. 💪"
+        : "Growth station — the coaching below is what moves the needle. 🌱";
   const turnText = new Map(turns.map((t) => [t.turnNo, t.content] as const));
   const [existingFeedback] = await db
     .select()
@@ -74,10 +92,13 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
               <GraduationCap className="h-4 w-4" /> Global Score (examiner&apos;s independent impression)
             </CardDescription>
             <CardTitle className="text-4xl">
-              {score.global.score} <span className="text-lg font-normal text-muted-foreground">/ 6</span>
+              <ScoreReveal score={score.global.score} personalBest={personalBest} />
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">{score.global.rationale}</CardContent>
+          <CardContent className="text-sm text-muted-foreground space-y-1.5">
+            <p className="font-semibold text-foreground">{tierLine}</p>
+            <p>{score.global.rationale}</p>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
