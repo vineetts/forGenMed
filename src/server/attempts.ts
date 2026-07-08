@@ -44,6 +44,7 @@ export async function listUserAttempts(userId: string) {
       caseTitle: cases.title,
       specialty: cases.specialty,
       globalScore: scores.global,
+      sections: scores.sections,
       weightedTotalNum: scores.weightedTotalNum,
     })
     .from(attempts)

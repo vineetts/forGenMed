@@ -218,7 +218,7 @@ export function StationRunner(props: StationRunnerProps) {
             <span
               className={cn(
                 "text-xl sm:text-2xl font-mono font-bold tabular-nums",
-                low && "text-destructive",
+                low && "text-destructive animate-pulse",
               )}
             >
               {remaining === null ? "–:––" : formatDuration(remaining)}

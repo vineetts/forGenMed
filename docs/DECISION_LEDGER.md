@@ -223,6 +223,19 @@ radius 1rem, glassy blurred headers/cards. Semantic exam colours (success/warnin
 and WCAG-viable contrast kept untouched — examiner credibility outranks aesthetics.
 **Trigger to revisit:** alpha student feedback; any UWA-institutional branding conversation (pre-B2B).
 
+#### BD-35 · Growth loop: training-log register, not arcade gamification · 2026-07-07 · resolved · milestone: this-build
+**Decision:** User-directed ("fun to learn and grow" for next-gen students): a **training-log**
+growth loop — practice streak, form trend (last 3 vs prior 3 scored attempts), best Global Score,
+per-section skill growth (latest vs previous station), a Global-Score count-up reveal with a
+"Personal best" chip on the debrief, and tiered celebratory framing (🔥/💪/🌱). All computed from
+data already captured (attempts + scores) — no schema change; marks themselves are never invented
+or altered. **Explicitly rejected:** leaderboards/cohort comparison (privacy + demotivating in a
+5–10-person alpha), XP/points/mascots (undermines rubric credibility with faculty at pre-B2B).
+This pulls a deliberate SLICE of the deferred "progress dashboards/trends" (BD-16) forward at the
+user's direction; the full analytics suite stays deferred.
+**Trigger to revisit:** post-alpha review alongside BD-16 — do streaks/growth chips correlate with
+retention, and what do students ask for next?
+
 #### BD-8 · MOCK_AI everywhere except the alpha URL itself · 2026-07-04 · resolved · milestone: this-build → pre-alpha flip
 **Decision:** Local dev, CI, Vercel preview URLs, and the shareable demo all run with `MOCK_AI=true`
 (scripted patient + examiner, no Anthropic key, zero cost). **Real Claude** (Haiku patient / Sonnet
