@@ -1,7 +1,7 @@
 # forGenMed — Decision Ledger & Change Control
 
 **Status:** AUTHORITATIVE record of decisions. On any conflict with another doc, THIS wins.
-**Last updated:** 2026-07-05
+**Last updated:** 2026-07-08
 
 > **How this works (for Claude Code — see CLAUDE.md §8):**
 > - Each change is a `CRn` entry with an **impact assessment** listing child IDs (e.g. `CR1-REQ`).
@@ -235,6 +235,19 @@ This pulls a deliberate SLICE of the deferred "progress dashboards/trends" (BD-1
 user's direction; the full analytics suite stays deferred.
 **Trigger to revisit:** post-alpha review alongside BD-16 — do streaks/growth chips correlate with
 retention, and what do students ask for next?
+
+#### BD-36 · README.md reconciled to as-built product · 2026-07-08 · resolved · milestone: this-build
+**Decision:** `README.md` was never listed as a CR1/CR3/CR4 target doc and had drifted all the way
+back to the pre-CR1 "Build A" product: pan-Australian positioning (USyd/UNSW/Monash/UQ), a generic
+11-section SOCRATES rubric, no mention of the multi-phase engine, gates, mock/demo seams, the
+key-source seam, or the growth loop. Per CLAUDE.md §8 ("the ledger wins over any conflicting
+downstream doc not listed"), rewrote it to the as-built product: UWA-first framing, the
+Hx→CR→Mx flagship flow, rubric-as-data, `MOCK_AI`/`DEMO_MODE` keyless dev path, accurate project
+layout and scripts (`test:unit`, `e2e:acceptance`), and a pointer to `docs/` + `CLAUDE.md` as the
+actual source of truth.
+**Why not a CRn tag:** README.md isn't one of the docs/*.md files the CRn impact-assessment
+mechanism governs, and no new *decision* was made here — this is drift correction, logged as a BD
+for traceability rather than inventing an untracked CR-child tag.
 
 #### BD-8 · MOCK_AI everywhere except the alpha URL itself · 2026-07-04 · resolved · milestone: this-build → pre-alpha flip
 **Decision:** Local dev, CI, Vercel preview URLs, and the shareable demo all run with `MOCK_AI=true`
