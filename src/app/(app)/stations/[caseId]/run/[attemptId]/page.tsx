@@ -21,18 +21,32 @@ export default async function StationRunPage({
   if (data.attempt.status === "scored") redirect(`/attempts/${attemptId}`);
 
   const turns = await getTranscript(attemptId);
+  const phases = runnablePhases(data.case.stationPhases);
   const next = nextPhase(data.case.stationPhases, data.attempt.currentPhase);
   const phaseQuestions = questionsForPhase(data.case.examinerScript, data.attempt.currentPhase);
   const answersSoFar = turns.filter(
     (t) => t.role === "student" && t.phase === data.attempt.currentPhase,
   ).length;
-  // The findings card stays pinned on screen during probe phases — buried in a
-  // scrolling transcript, students answered the diagnosis question without
-  // ever seeing the examination findings (UX audit C2).
-  const findings =
-    data.attempt.currentPhase !== "Hx"
-      ? (data.case.progressionCards?.examination_findings?.text ?? null)
-      : null;
+  // Revealed progression cards stay pinned on screen during probe phases —
+  // buried in a scrolling transcript, students answered questions without
+  // ever seeing the findings (UX audit C2). A card is "revealed" once its
+  // trigger phase has actually been left (CR6/CR7 generalization of the old
+  // single hardcoded Hx→examination_findings card — BD-42).
+  const currentIdx = phases.indexOf(data.attempt.currentPhase);
+  const revealedCards = Object.entries(data.case.progressionCards ?? {})
+    .filter(([, card]) => {
+      if (card.at_start) return true;
+      if (!card.after_phase) return false;
+      const afterIdx = phases.indexOf(card.after_phase);
+      return afterIdx >= 0 && currentIdx >= 0 && afterIdx < currentIdx;
+    })
+    .map(([key, card]) => ({
+      key,
+      label: key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()),
+      content: card.content,
+      image: card.image,
+      images: card.images,
+    }));
 
   return (
     <StationRunner
@@ -40,13 +54,14 @@ export default async function StationRunPage({
       // state otherwise (stale transcript, dead refs — UX audit C1–C4).
       key={data.attempt.currentPhase}
       attemptId={attemptId}
+      caseId={data.case.id}
       phase={data.attempt.currentPhase}
-      phases={runnablePhases(data.case.stationPhases)}
+      phases={phases}
       nextPhase={next}
       questions={phaseQuestions.map((q) => ({ q: q.q, model: q.model }))}
       answersSoFar={answersSoFar}
-      findings={findings}
-      persona={data.case.patientScript.persona}
+      revealedCards={revealedCards}
+      persona={data.case.patientScript?.persona ?? null}
       setting={data.case.setting}
       deadlineIso={deadline(data.attempt.startedAt, data.case.timeLimitMin).toISOString()}
       totalSeconds={data.case.timeLimitMin * 60}

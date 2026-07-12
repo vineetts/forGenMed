@@ -14,7 +14,9 @@ import { validateScoreSemantics } from "../src/ai/prompts/examiner-tool-schema";
  * probe questions[].model as the marking key for CR/Mx.                  */
 
 const rubric: CaseRubric = {
-  scale: ["PD", "D", "P", "BE", "ME", "AE", "E"],
+  checklist_scale: ["Not_done", "Partially_done", "Done"],
+  section_scale: ["Not_Attempted", "Poor", "Below_Expectation", "Meets_Expectation", "Above_Expectation", "Excellent"],
+  has_op_ps: false,
   sections: [
     { code: "Hx", label: "History", weight: 0.6, criteria: [
       { id: "1.1", label: "Targeted history", cues: ["fever, rash"] },
@@ -29,7 +31,7 @@ const rubric: CaseRubric = {
     ], overall_anchors: { below: "b", meets: "m", above: "a" } },
   ],
   empathy: { code: "ES", weight: 0.1, rated_by: "examiner_inferred" },
-  global: { code: "GS", weight: 0.3, scale: "0-6", half_marks: false },
+  global: { code: "GS", weight: 0.3, scale: "0-6", half_marks: false, contributes_marks: true },
   gates: [
     { id: "G1", description: "ARF never considered", trigger: "no ARF mentioned" },
     { id: "G2", description: "No antibiotics", trigger: "no antibiotic mentioned" },
@@ -106,10 +108,11 @@ const emptyScore = mockExaminerScore(rubric, ranPhases, [
 ]);
 for (const s of emptyScore.sections) {
   for (const c of s.criteria) {
-    assert.equal(c.mark, "PD", `empty transcript should give PD for ${s.code}/${c.id}`);
+    assert.equal(c.mark, "Not_done", `empty transcript should give Not_done for ${s.code}/${c.id}`);
   }
+  assert.equal(s.section_overall.mark, "Not_Attempted", `empty transcript section_overall should be Not_Attempted for ${s.code}`);
 }
-assert.equal(emptyScore.global.score, 1);
+assert.equal(emptyScore.global.score, 0, "empty transcript should give the floor of this station's global scale (0 of 0-6)");
 
 // Full semantic validation over the good score — matches what the real
 // examiner would see (structure + coverage + citation integrity + gates).
@@ -167,6 +170,19 @@ assert.ok(
 // The turn labels carry the phase so the LLM knows which phase each turn belongs to.
 assert.ok(userMsg.includes("[T8 · CR]"), "turn labels must carry phase code");
 
+// CR7: has_op_ps rubric → mock includes op_ps; empathy:null rubric → mock omits empathy.
+const fosceRubric: CaseRubric = {
+  ...rubric,
+  has_op_ps: true,
+  op_ps: { code: "OP_PS", label: "Overall Process/Performance", weight: 0.25, anchors: { poor: "p", below: "b", meets: "m", above: "a", excellent: "e" } },
+  empathy: null,
+};
+const fosceScore = mockExaminerScore(fosceRubric, ranPhases, transcript);
+assert.ok(fosceScore.op_ps, "mock must produce an op_ps mark when rubric.has_op_ps is true");
+assert.equal(fosceScore.empathy, undefined, "mock must omit empathy when rubric.empathy is null");
+const fosceProblems = validateScoreSemantics(fosceScore, fosceRubric, ranPhases, validTurnNos);
+assert.deepEqual(fosceProblems, [], `FOSCE-shaped mock score failed semantic validation: ${fosceProblems.join("; ")}`);
+
 console.log(
-  "examiner scoring pipeline ✅ (mock scores [Hx,CR,Mx] with phase-aware citations · probe questions surfaced · semantic validation clean · gates pass on good transcript / trip on empty / reject missing ids)",
+  "examiner scoring pipeline ✅ (mock scores [Hx,CR,Mx] with phase-aware citations · probe questions surfaced · semantic validation clean · gates pass on good transcript / trip on empty / reject missing ids · CR7 op_ps/no-empathy shapes)",
 );

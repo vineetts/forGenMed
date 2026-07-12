@@ -12,7 +12,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { db, scoreFeedback, SCALE_LABEL_MEANING, type ScaleLabel } from "@/lib/db";
+import {
+  db,
+  scoreFeedback,
+  CHECKLIST_LABEL_MEANING,
+  SECTION_SCALE_LABEL_MEANING,
+  type ChecklistLabel,
+  type SectionScaleLabel,
+} from "@/lib/db";
 import { getAttemptWithCase, getScore, getTranscript, listUserAttempts } from "@/server/attempts";
 import { isPersonalBest } from "@/lib/stats";
 import { retryScoringAction } from "@/actions/finish-attempt";
@@ -84,15 +91,22 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
         </p>
       </div>
 
-      {/* Global + Empathy — the examiner's independent impressions */}
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Global + Empathy + Op/PS — the examiner's independent holistic impressions */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="border-violet-500/25 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-fuchsia-500/[0.07]">
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
               <GraduationCap className="h-4 w-4" /> Global Score (examiner&apos;s independent impression)
+              {!rubric.global.contributes_marks && (
+                <Badge variant="outline" className="ml-1">standard-setting only — not counted in the total</Badge>
+              )}
             </CardDescription>
             <CardTitle className="text-4xl">
-              <ScoreReveal score={score.global.score} personalBest={personalBest} />
+              <ScoreReveal
+                score={score.global.score}
+                max={Number(rubric.global.scale.split("-")[1]) || score.global.score}
+                personalBest={personalBest}
+              />
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-1.5">
@@ -100,20 +114,35 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
             <p>{score.global.rationale}</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4" /> Empathy
-              {score.empathy.inferred && (
-                <Badge variant="outline" className="ml-1">inferred by examiner from transcript</Badge>
-              )}
-            </CardDescription>
-            <CardTitle className="text-4xl">
-              <MarkChip mark={score.empathy.mark} large />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">{score.empathy.rationale}</CardContent>
-        </Card>
+        {score.empathy && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4" /> Empathy
+                {score.empathy.inferred && (
+                  <Badge variant="outline" className="ml-1">inferred by examiner from transcript</Badge>
+                )}
+              </CardDescription>
+              <CardTitle className="text-4xl">
+                <SectionMarkChip mark={score.empathy.mark} large />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">{score.empathy.rationale}</CardContent>
+          </Card>
+        )}
+        {score.opPs && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" /> Overall Process/Performance
+              </CardDescription>
+              <CardTitle className="text-4xl">
+                <SectionMarkChip mark={score.opPs.mark} large />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">{score.opPs.rationale}</CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Coaching */}
@@ -141,10 +170,17 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
       <Card>
         <CardHeader>
           <CardTitle>Section marks</CardTitle>
-          <CardDescription>
-            UWA 7-point scale: {(Object.entries(SCALE_LABEL_MEANING) as [ScaleLabel, string][])
-              .map(([l, m]) => `${l} = ${m}`)
-              .join(" · ")}
+          <CardDescription className="space-y-1">
+            <span className="block">
+              Section overall (holistic quality): {(Object.entries(SECTION_SCALE_LABEL_MEANING) as [SectionScaleLabel, string][])
+                .map(([l, m]) => `${l.replaceAll("_", " ")} = ${m}`)
+                .join(" · ")}
+            </span>
+            <span className="block">
+              Criterion detail (checklist): {(Object.entries(CHECKLIST_LABEL_MEANING) as [ChecklistLabel, string][])
+                .map(([l, m]) => `${l.replaceAll("_", " ")} = ${m}`)
+                .join(" · ")}
+            </span>
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -164,7 +200,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
                   </div>
                   <div className="text-right">
                     <div className="text-xs text-muted-foreground mb-1">Section overall</div>
-                    <MarkChip mark={s.section_overall.mark} large />
+                    <SectionMarkChip mark={s.section_overall.mark} large />
                   </div>
                 </div>
 
@@ -183,7 +219,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
                                 <span className="font-medium">
                                   {c.id} {cdef?.label ?? ""}
                                 </span>
-                                <MarkChip mark={c.mark} />
+                                <ChecklistMarkChip mark={c.mark} />
                               </div>
                               <p className="text-muted-foreground mt-1">{c.comment}</p>
                               {c.evidence_turns.length > 0 && (
@@ -316,12 +352,13 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
   );
 }
 
-function MarkChip({ mark, large }: { mark: ScaleLabel; large?: boolean }) {
-  const strong = mark === "AE" || mark === "E";
-  const weak = mark === "PD" || mark === "P" || mark === "BE";
+/** Per-criterion checklist mark (CR7, 3-point: did the candidate do this, at all). */
+function ChecklistMarkChip({ mark, large }: { mark: ChecklistLabel; large?: boolean }) {
+  const strong = mark === "Done";
+  const weak = mark === "Not_done";
   return (
     <span
-      title={SCALE_LABEL_MEANING[mark]}
+      title={CHECKLIST_LABEL_MEANING[mark]}
       className={
         "inline-flex items-center rounded-full border font-semibold " +
         (large ? "px-3 py-1 text-base " : "px-2 py-0.5 text-xs ") +
@@ -332,7 +369,29 @@ function MarkChip({ mark, large }: { mark: ScaleLabel; large?: boolean }) {
             : "bg-primary/10 text-primary border-primary/30")
       }
     >
-      {mark}
+      {mark.replaceAll("_", " ")}
+    </span>
+  );
+}
+
+/** Section-overall / empathy / op_ps holistic quality mark (CR7, 6-point). */
+function SectionMarkChip({ mark, large }: { mark: SectionScaleLabel; large?: boolean }) {
+  const strong = mark === "Above_Expectation" || mark === "Excellent";
+  const weak = mark === "Not_Attempted" || mark === "Poor" || mark === "Below_Expectation";
+  return (
+    <span
+      title={SECTION_SCALE_LABEL_MEANING[mark]}
+      className={
+        "inline-flex items-center rounded-full border font-semibold " +
+        (large ? "px-3 py-1 text-base " : "px-2 py-0.5 text-xs ") +
+        (strong
+          ? "bg-success/15 text-success border-success/30"
+          : weak
+            ? "bg-destructive/10 text-destructive border-destructive/30"
+            : "bg-primary/10 text-primary border-primary/30")
+      }
+    >
+      {mark.replaceAll("_", " ")}
     </span>
   );
 }

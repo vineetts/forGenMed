@@ -1,0 +1,166 @@
+id: uwa-palliative-hf
+title: "Palliative care referral discussion (biventricular heart failure)"
+specialty: "Palliative Care / General Medicine"
+body_system: "Cardiology / Palliative"
+difficulty: intermediate
+time_limit_min: 8
+setting: "General Medicine ward"
+interaction: face_to_face
+year: null
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (Palliative Care)"
+  authenticity_notes: "Rubric weights transcribed verbatim (Symptoms 20%, Questions 15%, Communication 25%). Note: source uses percentage labels on the 7-point scale (PD, D=0%, P=30%, BE=60%, ME=75%, AE=100%, E)."
+  reviewed_by: ""
+
+station_phases: [Hx, CS, CS2]
+
+candidate_instructions: |
+  You are the intern on the General Medicine ward. A 75 year old patient Bob has been recently
+  diagnosed with biventricular heart failure which has not responded to therapy with dyspnoea
+  at rest. The consultant believes that the prognosis is poor (6-12 months) and has already
+  discussed this with the patient. He asks you to discuss a palliative care referral with this
+  patient before he is discharged tomorrow.
+  Tasks:
+  1. Ask a brief history relating to this patient's anticipated transition to palliative care
+  2. Answer the patient's questions
+
+patient:
+  persona:
+    name: Bob Smith
+    role: "75yo male, biventricular heart failure, poor prognosis (6-12 months)"
+    manner: "Has accepted the end is coming but anxious; warm, conversational; wants to die at home"
+  opening_line: "Hi doc, I've spoken to the other doctor who said you'd come by to discuss this 'palliative care' stuff with me. It all sounds very complicated."
+  volunteered:
+    - "Understands heart is not doing very well"
+    - "Main symptoms: SOB, some chest pain on walking, anxiety playing up"
+    - "Has accepted the end is coming, but it still makes him anxious"
+    - "Wants to die at home, not in a hospital bed"
+  if_asked:
+    home_situation: "Lives at home with wife (partner) who is very supportive and physically fit. Silverchain services twice a week for cooking and cleaning. Wife helps dress, feed, shower him. Rails and aids placed after ACAT assessment last year."
+    goals: "Goals: be with family (wife, son, daughter, grandchildren) who are the biggest joy. Enjoys photography and knitting. Hopes not to be in pain. Worst fear: running out of air and feeling like drowning when dying."
+    hospice: "Would prefer not to go to hospice/facilities; wants to stay at home with supports. Would like home oxygen services."
+    religion: "Not religious."
+    advance_directive: "Hasn't done an Advanced Health Directive yet — wants to do one with GP, that was next on the list."
+    epa_epg: "In the process of organising EPA (son) and EPG (daughter)."
+  background:
+    pmh: "Biventricular heart failure, refractory to therapy"
+    prognosis: "6-12 months (consultant has discussed)"
+  never_reveal_unprompted:
+    - "Do NOT volunteer your fears about drowning/air unless the candidate asks about your concerns about dying."
+  patient_questions:
+    - "What is palliative care?"
+    - "Who do I see as part of the palliative care team?"
+    - "How do I get teed up with palliative care?"
+    - "Where do I see them, do I have to go to hospital?"
+    - "Will they be able to stop me from having a painful death? (gets teary)"
+
+examiner:
+  findings_release: null
+  questions: []
+
+progression_cards: {}
+
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
+  sections:
+    - code: Hx
+      label: "Symptoms & Goals"
+      weight: 0.20
+      criteria:
+        - id: "1.1"
+          label: "Main symptoms at the moment: SOB, feeling anxious"
+          cues: []
+        - id: "1.2"
+          label: "Asks about patient's primary concern"
+          cues: []
+        - id: "1.3"
+          label: "Asks about patient's wishes for death (location, who to be present)"
+          cues: []
+        - id: "1.4"
+          label: "Home and living situation — alone? Safe at home? Services?"
+          cues: []
+        - id: "1.5"
+          label: "Goals of care — what is important, what brings quality of life"
+          cues: []
+        - id: "1.6"
+          label: "Advanced health care directive discussion — EPA/EPG organised?"
+          cues: []
+      overall_anchors:
+        below: "Superficial exploration of symptoms and goals; misses key concerns."
+        meets: "Covers main symptoms, wishes, home situation, and AHD."
+        above: "Thorough, empathetic exploration of all goals including fears about dying."
+    - code: CS
+      label: "Patient Questions"
+      weight: 0.15
+      criteria:
+        - id: "2.1"
+          label: "Palliative care is an MDT — names roles (doctor, nursing, Silverchain, pastoral care, social work)"
+          cues: []
+        - id: "2.2"
+          label: "Explains focus on holistic care, dignity and quality of life; not prolonging or shortening life"
+          cues: []
+        - id: "2.3"
+          label: "Explains referral system/options (pal care team before DC, clinic, GP if experienced, Silverchain at home if prognosis <12mo)"
+          cues: []
+        - id: "2.4"
+          label: "Explains specific symptoms relieved (SOB, pain, anxiety; later secretions, nausea)"
+          cues: []
+        - id: "2.5"
+          label: "Explains possible locations for care (home, inpatient, palliative care facilities)"
+          cues: []
+        - id: "2.6"
+          label: "Responds to patient's question about dying in pain — directly explores and addresses with education and reassurance"
+          cues: []
+      overall_anchors:
+        below: "Incomplete or inaccurate information about palliative care."
+        meets: "Covers most questions with reasonable accuracy and empathy."
+        above: "Comprehensive, compassionate responses to all questions with appropriate reassurance about dying."
+    - code: CS2
+      label: "Communication"
+      weight: 0.25
+      criteria:
+        - id: "3.1"
+          label: "Asks if patient wishes for support person/wife to join discussion"
+          cues: []
+        - id: "3.2"
+          label: "Obtains consent for palliative care referral"
+          cues: []
+        - id: "3.3"
+          label: "Content: concise, patient-friendly language, avoids jargon, factually correct"
+          cues: []
+        - id: "3.4"
+          label: "Style: speaks clearly, good tone, good pace"
+          cues: []
+        - id: "3.5"
+          label: "Interaction: checks understanding, gives opportunity to ask questions, gives time to process"
+          cues: []
+        - id: "3.6"
+          label: "Empathetic, uses open-ended questions"
+          cues: []
+      overall_anchors:
+        below: "Poor communication skills; jargon-heavy or dismissive of patient's emotions."
+        meets: "Clear communication with empathy; checks understanding; obtains consent."
+        above: "Exceptional rapport, emotionally attuned, shared decision-making throughout."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+    contributes_marks: true
+  gates: []
+
+model_answer:
+  history: "Explores current symptoms (SOB, chest pain, anxiety). Asks about primary concerns and fears (running out of air). Discusses wishes for death (at home with family). Assesses home situation (wife, Silverchain, ACAT aids). Explores goals of care (family, photography, knitting). Discusses AHD/EPA/EPG status."
+  counselling: "Explains palliative care as MDT focused on quality of life, not shortening or prolonging life. Names team members. Explains referral options (pal care team before discharge, clinic, GP, Silverchain at home). Addresses symptom relief (SOB, pain, anxiety). Directly addresses fear of painful death with education and reassurance. Offers home-based care as preference."
+  communication: "Offers to include wife. Obtains consent for referral. Uses plain language throughout. Checks understanding. Gives time to process. Empathetic, especially when patient becomes teary."
+  what_distinguishes_excellent: "Directly and compassionately addresses the drowning/air fear. Offers concrete next steps (pal care team visit before discharge). Discusses AHD proactively."
+
+disclaimer: "Educational simulation only. Not clinical advice."

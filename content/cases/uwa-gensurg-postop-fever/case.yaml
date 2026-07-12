@@ -1,0 +1,202 @@
+id: uwa-gensurg-postop-fever
+title: "Post-operative fever D5 post-colectomy (wound infection)"
+specialty: "General Surgery"
+body_system: "General Surgery / Infectious Disease"
+difficulty: intermediate
+time_limit_min: 8
+setting: "General Surgery ward"
+interaction: face_to_face
+year: null
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (General Surgery)"
+  authenticity_notes: "Rubric weights transcribed verbatim (Hx 15%, Ex 10%, Mx 30%, CR 5%). Critical trap: candidate must request dressing removal to find wound infection."
+  reviewed_by: ""
+
+station_phases: [Hx, Ex, Mx, CR]
+
+candidate_instructions: |
+  You are an Intern on your General Surgery term.
+  You have been paged by the nursing staff to review Jamie, a 26 year-old who is D5
+  post-colectomy (open total proctocolectomy with ileo-anal anastomosis) and has developed a fever.
+  Jamie has a past medical history of refractory ulcerative colitis, which was managed via surgery
+  after years of failed medical management.
+  Your tasks are to:
+  1. Perform a targeted history on Jamie.
+  2. Discuss your physical examination process with the examiner (and receive/interpret findings).
+  3. Discuss your investigation and management plan with the patient.
+  4. Answer the examiner's questions.
+  You have eight (8) minutes to complete this task.
+
+patient:
+  persona:
+    name: Jamie
+    role: "26yo, D5 post-colectomy for refractory ulcerative colitis"
+    manner: "Feeling unwell, warm and fatigued; cooperative but not forthcoming"
+  opening_line: "Hi doc, I've been feeling warm and unwell for the last few hours."
+  volunteered:
+    - "Feeling warm, sweaty and generally unwell/fatigued for the last 4 hours"
+    - "Temperature of 38.6°C taken by nurse 15 minutes ago"
+  if_asked:
+    nausea: "Mild nausea, no vomiting"
+    appetite: "Decreased appetite and fluid intake"
+    abdo_pain: "Generalised abdominal pain 4/10 for the last 5 days since surgery, nil recent changes"
+    bowels: "Were loose after the operation, now normal"
+    wound: "Haven't noticed any pain or oozing from the wound"
+    recovery: "Recovery has been uncomplicated until now"
+    systems: "Systems review normal"
+    triggers: "Can't think of any causes; hasn't happened earlier in admission"
+    stoma: "No stoma — surgery connected ileum to anus"
+  background:
+    pmh: "Ulcerative colitis (10 years), nil other"
+    meds: "Enoxaparin, Tramadol, Buprenorphine, Oxycodone PRN"
+    allergies: "Penicillin — ANAPHYLAXIS"
+    surgical: "Open total proctocolectomy with ileo-anal anastomosis, D5"
+  never_reveal_unprompted:
+    - "Do NOT mention wound infection or suggest the wound is the cause."
+    - "If candidate uses complex medical terminology (pyrexia, proctocolectomy, iatrogenic), ask them to clarify."
+
+examiner:
+  findings_release: during_examination
+  questions:
+    - q: "What are two common bacterial pathogens associated with surgical wound infections?"
+      phase: CR
+      model: ["Staph. aureus", "E. coli", "Strep. pyogenes", "Enterococci faecalis/faecium", "Pseudomonas", "Klebsiella"]
+
+progression_cards:
+  examination_findings:
+    reveal: during_examination
+    # Closest available boundary — the engine only fires at phase boundaries
+    # (BD-42 follow-up); findings appear entering Ex rather than mid-exam.
+    after_phase: Hx
+    content: |
+      Vitals: HR 95, RR 26, BP 100/60, Temperature 38.6°C, SpO2 98% on RA.
+      General: flushed, sweaty, no obvious distress or pain.
+      Abdomen: gauze dressing over midline is tender to press, otherwise soft and non-tender
+      elsewhere, nil obvious distension or erythema.
+      Wound (ONLY if candidate asks to remove/inspect dressing): oedematous, erythematous and
+      tender with purulent discharge oozing from the site.
+      Chest + Calves: bilateral equal air entry, no wheeze/crackles; calves soft and non-tender.
+      Lines: cannula patent, no evidence of infection; no IDC.
+
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
+  sections:
+    - code: Hx
+      label: "History"
+      weight: 0.15
+      criteria:
+        - id: "1.1"
+          label: "Fever history (onset, possible triggers, associated symptoms)"
+          cues: []
+        - id: "1.2"
+          label: "Asks about respiratory symptoms (WIND)"
+          cues: []
+        - id: "1.3"
+          label: "Asks about urinary symptoms (WATER)"
+          cues: []
+        - id: "1.4"
+          label: "Asks about PE/DVT symptoms (WALKING)"
+          cues: []
+        - id: "1.5"
+          label: "Asks about signs of wound infection (WOUND)"
+          cues: []
+        - id: "1.6"
+          label: "Asks about medications/allergies (WONDER)"
+          cues: []
+      overall_anchors:
+        below: "Incomplete post-op fever assessment; misses major 5W categories."
+        meets: "Systematic 5W approach covering most categories."
+        above: "Thorough, structured 5W assessment with all categories addressed."
+    - code: Ex
+      label: "Examination"
+      weight: 0.10
+      criteria:
+        - id: "2.1"
+          label: "Bedside inspection"
+          cues: []
+        - id: "2.2"
+          label: "Vitals — recognises potential sepsis/septic shock"
+          cues: []
+        - id: "2.3"
+          label: "Examines abdomen, INCLUDING removing dressing to inspect wound"
+          cues: []
+        - id: "2.4"
+          label: "Examines chest / calves"
+          cues: []
+      overall_anchors:
+        below: "Fails to examine wound (does not remove dressing) — misses the diagnosis."
+        meets: "Systematic examination; identifies wound infection after removing dressing."
+        above: "Complete, structured examination of all systems with confident wound assessment."
+    - code: Mx
+      label: "Investigations + Management"
+      weight: 0.30
+      criteria:
+        - id: "3.1"
+          label: "Communicates with appropriate language to patient"
+          cues: []
+        - id: "3.2"
+          label: "Bloods (FBC, UEC, CRP, VBG, Blood cultures) + justification"
+          cues: []
+        - id: "3.3"
+          label: "Chest X-ray + urinalysis/urine MCS to complete septic screen"
+          cues: []
+        - id: "3.4"
+          label: "Wound swab MCS"
+          cues: []
+        - id: "3.5"
+          label: "IV access, hydration + specifies which fluid"
+          cues: []
+        - id: "3.6"
+          label: "IV antibiotics (MUST NOT give penicillin — patient has penicillin anaphylaxis)"
+          cues: []
+        - id: "3.7"
+          label: "Fluid/urine output monitoring"
+          cues: []
+        - id: "3.8"
+          label: "Supportive care — antiemetics, analgesia"
+          cues: []
+        - id: "3.9"
+          label: "Inform senior"
+          cues: []
+      overall_anchors:
+        below: "Misses critical investigations or gives penicillin despite anaphylaxis allergy."
+        meets: "Sepsis six approach; appropriate antibiotics (avoiding penicillin); informs senior."
+        above: "Comprehensive, prioritised management with all sepsis six elements and safe antibiotic choice."
+    - code: CR
+      label: "Clinical Reasoning"
+      weight: 0.05
+      criteria:
+        - id: "4.1"
+          label: "Names two common pathogens for surgical wound infections (any two of: Staph aureus, E. coli, Strep pyogenes, Enterococci, Pseudomonas, Klebsiella)"
+          cues: []
+      overall_anchors:
+        below: "Cannot name any relevant pathogens."
+        meets: "Names two appropriate pathogens."
+        above: "Names multiple pathogens with clinical context."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+    contributes_marks: true
+  gates:
+    - id: G1
+      description: "Gives flucloxacillin or another penicillin-class antibiotic despite penicillin anaphylaxis"
+      trigger: "Critical safety error — candidate should fail this station."
+
+model_answer:
+  history: "Structured post-op fever assessment using 5Ws: Wind (respiratory — denies), Water (urinary — denies), Walking (DVT/PE — denies), Wound (asks about wound — patient hasn't noticed issues), Wonder (checks meds incl. penicillin anaphylaxis allergy). Onset 4 hours ago, associated nausea, malaise, reduced oral intake."
+  examination: "Inspection, vitals (recognises sepsis picture: HR 95, RR 26, BP 100/60, temp 38.6). Examines abdomen — crucially removes dressing to inspect wound → finds oedema, erythema, purulent discharge. Checks chest (clear), calves (soft), lines (patent)."
+  management: "Impression: wound infection, likely sepsis. Sepsis six: bloods (FBC, UEC, CRP, VBG, blood cultures), CXR, urinalysis, wound swab MCS. IV fluids (specifies type), IV antibiotics (avoids penicillin — uses alternative e.g. vancomycin + gentamicin), urine output monitoring, antiemetics/analgesia. Informs senior. Communicates plan clearly to Jamie in plain language."
+  reasoning: "Common pathogens: Staph aureus, E. coli (or other gram negatives)."
+  what_distinguishes_excellent: "Unprompted 5W framework, removing dressing without prompting, safe antibiotic choice acknowledging penicillin anaphylaxis, and clear patient-centred communication."
+
+disclaimer: "Educational simulation only. Not clinical advice."

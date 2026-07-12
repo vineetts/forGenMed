@@ -1,0 +1,296 @@
+id: uwa-surgery-acute-abdomen
+title: "Post-operative acute abdomen (perforated viscus)"
+specialty: "Surgery"
+body_system: "General Surgery / Acute Medicine"
+difficulty: hard
+time_limit_min: 8
+setting: "Orthopaedic ward (inpatient)"
+interaction: face_to_face
+year: "2023"
+
+provenance:
+  type: authentic-uwa
+  source: "UWA FOSCE Station Template (IMP3, Surgery)"
+  authenticity_notes: "Rubric transcribed verbatim from the 2023 FOSCE template. Uses newer FOSCE two-tier marking. No simulated patient — examiner acts as registrar, student presents findings. Author: Mohammed Ballal (2023). Critical error: failure to recognise signs of deterioration (high temp, high resp rate, high pulse rate)."
+  reviewed_by: ""
+
+station_phases: [Ix1, Mx, Ix2, CR]
+
+candidate_instructions: |
+  You are an intern on the orthopaedic ward and asked to review a patient who has become unwell
+  with abdominal pain. Mr Daren Smith, 75 years old male, has been an inpatient for five days
+  post internal fixation of a fractured femur. For the last 5 hours, he has become progressively
+  unwell. He developed abdominal pain and vomited earlier in the morning.
+  The nurse asked you to review him as his pain is 9/10 and described as sharp and all over his
+  tummy. He said he finds breathing difficult and feels his tummy is very tight.
+  Mr Smith has yet to pass wind or open his bowels today. Urination has been normal. He reports
+  his urine is dark. He feels thirsty.
+  You examined the patient; he looked uncomfortable, and the chest was clear on auscultation.
+  He had diffuse abdominal tenderness and guarding. The abdomen was mildly distended with
+  scanty bowel sounds.
+  PMH: Hypertension (15 years). No known allergies. Medication: Ramipril 5mg daily.
+  Open appendicectomy 40 years ago following perforated appendicitis.
+  The drug and observation charts are available at the bedside.
+  Student Tasks (examiner acts as registrar):
+  1. Review the drug and observation charts and summarise findings to the Registrar.
+  2. Describe your initial management plan and what investigations you will request.
+  3. Review and interpret the investigation results to the Registrar.
+  4. What is the likely diagnosis, and why. Offer further potential differential diagnoses.
+
+# No simulated patient — the examiner roleplays the registrar and the
+# student presents findings/plan directly to them (CR6). Background facts
+# the registrar already knows live in candidate_instructions above.
+patient: null
+
+examiner:
+  examiner_role: "You are acting as the registrar on the orthopaedic team. The student is your intern presenting their assessment."
+  findings_release: after_management_plan
+  questions:
+    - q: "Can you review the drug and observation charts and tell me what your findings are?"
+      phase: Ix1
+      model:
+        - "Identifies high temperature"
+        - "Identifies high pulse rate"
+        - "Identifies increasing respiratory rate and hypoxia (deteriorating patient)"
+        - "Recognises acute abdomen/peritonitis"
+        - "Suspects infection/sepsis"
+        - "Recognises high pain scores and adequate analgesia use"
+        - "Recognises signs of dehydration"
+        - "Recognises NSAID as a risk factor"
+        - "Recognises signs of possible ileus"
+    - q: "What would be your initial management plan and what investigations would you request?"
+      phase: Mx
+      model:
+        - "IV fluids"
+        - "Antibiotics"
+        - "Request blood tests (FBC, UEC minimum)"
+        - "Request CXR"
+        - "Ensure adequate analgesia"
+        - "Other bloods: Lipase, CRP"
+        - "Preop bloods: coagulation screen, group and hold"
+        - "Request AXR, ECG"
+    - q: "What are the results of the tests that have returned and what do they indicate?"
+      phase: Ix2
+      model:
+        - "High WCC (19) — sign of infection in context"
+        - "Renal failure (Creat 160, Urea 16, eGFR 21)"
+        - "Air under diaphragm on CXR"
+        - "High CRP (118) — infection + post-operative"
+        - "Normal lipase — pain unlikely pancreatitis"
+        - "Distended loops of small bowel"
+        - "Normal lung fields — pneumonia unlikely"
+    - q: "What is the likely cause, and why? Any other potential cause?"
+      phase: CR
+      model:
+        - "Acute abdomen from perforated viscus — likely perforated peptic ulcer (duodenal or gastric)"
+        - "Differentials: small bowel perforation (NSAID or post-adhesive SBO and ischaemia), diverticular disease"
+        - "NSAID use is a recognised risk factor"
+
+progression_cards:
+  observation_chart:
+    reveal: at_start
+    at_start: true
+    content: |
+      Drug chart and observation chart available (laminated sheets).
+      Key observations showing: rising temperature, rising pulse rate, increasing respiratory rate,
+      decreasing oxygen saturation. NSAID on drug chart.
+  investigation_results:
+    reveal: after_management_plan
+    after_phase: Mx
+    content: |
+      21/06/2024 12:30pm
+      Hb 154 (135-180 g/L), WCC 19 (4-11), Plt 265 (150-400),
+      Na 136 (135-145), K 3.5 (3.5-5.2), Urea 16 (3.0-8.0), Creat 160 (60-110),
+      eGFR 21 (>90), CRP 118 (<5), Lipase 60 (20-210).
+      Erect chest X-ray: free air under the right hemidiaphragm (image not yet
+      available — see BD-41; findings described here in text).
+
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: true
+  sections:
+    - code: Ix1
+      label: "Interpretation of history, examination and observations"
+      weight: 0.20
+      criteria:
+        - id: "1.1"
+          label: "Correctly identifies high temp, high pulse rate, increasing resp rate and hypoxia (CRITICAL ERROR if unrecognised)"
+          cues: []
+          scoring: checklist
+          critical: true
+        - id: "1.2"
+          label: "Correctly recognises acute abdomen/peritonitis"
+          cues: []
+          scoring: checklist
+        - id: "1.3"
+          label: "Correctly suspects an infection/sepsis"
+          cues: []
+          scoring: checklist
+        - id: "1.4"
+          label: "Correctly recognises high pain scores and adequate analgesia use"
+          cues: []
+          scoring: checklist
+        - id: "1.5"
+          label: "Correctly recognises signs of dehydration"
+          cues: []
+          scoring: checklist
+        - id: "1.6"
+          label: "Correctly recognises NSAID as a risk factor"
+          cues: []
+          scoring: checklist
+        - id: "1.7"
+          label: "Correctly recognises signs of possible ileus"
+          cues: []
+          scoring: checklist
+      overall_anchors:
+        poor: "Critical error: does not recognise signs of deterioration (high temp, high resp rate, high pulse rate)."
+        below: "Fails to recognise important signs; disorganised; inaccurate interpretation. Lists only 2 items including 1.1."
+        meets: "Identifies most clinical signs and accurately interprets. Recognises infection + acute abdomen. Lists 3-4 items including 1.1."
+        above: "Lists 5-6 items including 1.1."
+        excellent: "Lists 7 or more items including 1.1."
+    - code: Mx
+      label: "Investigation and Management"
+      weight: 0.20
+      criteria:
+        - id: "2.1"
+          label: "Start IV fluids"
+          cues: []
+          scoring: checklist
+        - id: "2.2"
+          label: "Start antibiotics"
+          cues: []
+          scoring: checklist
+        - id: "2.3"
+          label: "Request blood tests (FBC, UEC minimum)"
+          cues: []
+          scoring: checklist
+        - id: "2.4"
+          label: "Request CXR"
+          cues: []
+          scoring: checklist
+        - id: "2.5"
+          label: "Ensure adequate analgesia"
+          cues: []
+          scoring: checklist
+        - id: "2.6"
+          label: "Request other bloods (Lipase, CRP)"
+          cues: []
+          scoring: checklist
+        - id: "2.7"
+          label: "Request preop bloods (coagulation screen and/or group and hold)"
+          cues: []
+          scoring: checklist
+        - id: "2.8"
+          label: "Request AXR"
+          cues: []
+          scoring: checklist
+        - id: "2.9"
+          label: "Request ECG"
+          cues: []
+          scoring: checklist
+      overall_anchors:
+        poor: "Shows disorganised approach; lists 1 item only."
+        below: "Lists 2 items only."
+        meets: "Lists 3-4 items out of 2.1, 2.2, 2.3 and 2.4."
+        above: "Lists 5-6 items including 2.1, 2.2, 2.3 and 2.4."
+        excellent: "Lists 7 or more items including 2.1, 2.2, 2.3 and 2.4."
+    - code: Ix2
+      label: "Investigation interpretation and clinical reasoning"
+      weight: 0.20
+      criteria:
+        - id: "3.1"
+          label: "Recognises high WCC — interprets as sign of infection in context"
+          cues: []
+          scoring: checklist
+        - id: "3.2"
+          label: "Recognises renal failure (high Creat and Urea)"
+          cues: []
+          scoring: checklist
+        - id: "3.3"
+          label: "Identifies air under the diaphragm on CXR"
+          cues: []
+          scoring: checklist
+        - id: "3.4"
+          label: "Recognises high CRP — attributed to infection and post-operative state"
+          cues: []
+          scoring: checklist
+        - id: "3.5"
+          label: "Recognises normal lipase — pain unlikely pancreatitis"
+          cues: []
+          scoring: checklist
+        - id: "3.6"
+          label: "Recognises distended loops of small bowel"
+          cues: []
+          scoring: checklist
+        - id: "3.7"
+          label: "Recognises normal lung fields — pneumonia unlikely"
+          cues: []
+          scoring: checklist
+      overall_anchors:
+        poor: "Fails to recognise abnormal results; disorganised; inaccurate interpretation. Lists 1 point only."
+        below: "Lists 2 points correctly only."
+        meets: "Identifies 3-4 points correctly, including 3.1, 3.2, 3.3 and 3.4."
+        above: "Lists 5-6 points including 3.1, 3.2, 3.3 and 3.4."
+        excellent: "Lists 7 or more points including 3.1, 3.2, 3.3 and 3.4."
+    - code: CR
+      label: "Clinical reasoning"
+      weight: 0.15
+      criteria:
+        - id: "4.1"
+          label: "Identifies that the patient has an 'acute abdomen'"
+          cues: []
+          scoring: checklist
+        - id: "4.2"
+          label: "Suggests likely perforated peptic ulcer (duodenal or gastric)"
+          cues: []
+          scoring: checklist
+        - id: "4.3"
+          label: "Differentials: other perforated viscus (SB perforation — NSAID or post-adhesive SBO + ischaemia), diverticular disease"
+          cues: []
+          scoring: checklist
+      overall_anchors:
+        poor: "Does not reach provisional diagnosis of acute abdomen. Poor understanding of clinical situation."
+        below: "Arrives at acute abdomen but omits recognition of perforated viscus. No clear reasoning for differentials."
+        meets: "Appropriate provisional diagnosis of acute abdomen with perforated viscus. One appropriate differential."
+        above: "Must arrive at acute abdomen from perforated viscus, likely peptic ulcer. Lists 2 differential diagnoses. Sound clinical reasoning."
+        excellent: "Correct provisional and differential diagnoses. Recognises increased risk related to NSAID use. Sound clinical reasoning throughout."
+  op_ps:
+    code: OP_PS
+    label: "Overall Process/Performance Score"
+    weight: 0.25
+    anchors:
+      poor: "Poor performance with significant errors or omissions. Negative features outweigh positive. Not safe to progress."
+      below: "Variable organisation, inconsistent skill. Negative predominate. Not safe to progress."
+      meets: "Variable but positive features predominate. Safe to progress."
+      above: "Acceptable or good, no major deficits. Safe to progress."
+      excellent: "Exemplary, no errors or deficits. Outstanding fluency and mastery. Very safe to progress."
+  # No simulated patient in this station (CR6) — empathy is not applicable.
+  empathy: null
+  global:
+    code: GS
+    weight: null
+    scale: "1-5"
+    half_marks: false
+    contributes_marks: false
+    purpose: "Standard setting only. GS of 1 or 2 = unsatisfactory even if pass mark met."
+    anchors:
+      1: "Poor/Unacceptable"
+      2: "Borderline (unsure if acceptable or unacceptable)"
+      3: "Acceptable/average"
+      4: "Very good"
+      5: "Outstanding"
+  gates:
+    - id: G1
+      description: "Failure to recognise signs of deterioration (high temp, high resp rate, high pulse rate)"
+      trigger: "Critical error — not recognising the abnormal observation."
+      critical: true
+
+model_answer:
+  observation_review: "Identifies deteriorating patient: high temperature, tachycardia, increasing respiratory rate, decreasing SpO2. Recognises acute abdomen (diffuse tenderness, guarding, distension, scanty bowel sounds). Suspects sepsis. Notes high pain scores with adequate analgesia. Identifies dehydration (dark urine, thirst). Identifies NSAID as risk factor. Notes possible ileus (not passed wind/opened bowels)."
+  management: "IV fluids, IV antibiotics, blood tests (FBC, UEC, CRP, Lipase, coagulation screen, group and hold), CXR, AXR, ECG, adequate analgesia."
+  investigation_interpretation: "WCC 19 = infection. Creat 160/Urea 16/eGFR 21 = acute renal failure. CXR: air under diaphragm = perforated viscus. CRP 118 = infection + post-op. Normal lipase = not pancreatitis. Distended small bowel loops. Normal lung fields = not pneumonia."
+  clinical_reasoning: "Acute abdomen from perforated viscus — most likely perforated peptic ulcer (gastric or duodenal). Risk factor: NSAID use. Differentials: small bowel perforation (NSAID-related or post-adhesive SBO with ischaemia), diverticular disease."
+  what_distinguishes_excellent: "Recognising NSAID as a contributing risk factor. Providing multiple appropriate differentials with sound clinical reasoning. Systematic, prioritised approach throughout."
+
+disclaimer: "Educational simulation only. Not clinical advice."

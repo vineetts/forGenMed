@@ -1,5 +1,5 @@
-import { LABEL_TO_NUM } from "./scoring";
-import type { ScaleLabel, ScoredSection } from "../../drizzle/schema";
+import { SECTION_SCALE_TO_NUM } from "./scoring";
+import type { SectionScaleLabel, ScoredSection } from "../../drizzle/schema";
 
 /* ============================================================================
  * Growth-loop math (BD-35) — pure functions over data we already capture.
@@ -55,7 +55,7 @@ export function recentForm(totals: number[]): Form | null {
 
 export type SectionGrowth = {
   code: string;
-  mark: ScaleLabel;
+  mark: SectionScaleLabel;
   delta: "up" | "down" | "same" | null; // null = no prior attempt to compare
 };
 
@@ -72,7 +72,7 @@ export function sectionGrowth(
     const prev = previous?.find((p) => p.code === s.code);
     const mark = s.section_overall.mark;
     if (!prev) return { code: s.code, mark, delta: null };
-    const d = LABEL_TO_NUM[mark] - LABEL_TO_NUM[prev.section_overall.mark];
+    const d = SECTION_SCALE_TO_NUM[mark] - SECTION_SCALE_TO_NUM[prev.section_overall.mark];
     return { code: s.code, mark, delta: d > 0 ? "up" : d < 0 ? "down" : "same" };
   });
 }

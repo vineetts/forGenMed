@@ -1,7 +1,7 @@
 # forGenMed — Decision Ledger & Change Control
 
 **Status:** AUTHORITATIVE record of decisions. On any conflict with another doc, THIS wins.
-**Last updated:** 2026-07-08
+**Last updated:** 2026-07-12
 
 > **How this works (for Claude Code — see CLAUDE.md §8):**
 > - Each change is a `CRn` entry with an **impact assessment** listing child IDs (e.g. `CR1-REQ`).
@@ -153,6 +153,222 @@ CR5-BUILD  → tests + CI       — test:unit/typecheck/build green locally AND 
 ```
 *Local: 5 suites + typecheck + build green (2026-07-05). The PR CI run with the new blocking step
 is confirmed green before this lands on `main` — merge is conditional on it.*
+
+### CR6 · Support dual rubric formats + year metadata + 10 new cases · 2026-07-08 · STATUS: done
+**Decision:** The platform supports TWO rubric formats as data:
+  (a) `classic-7pt` — the 9-PDF format (PD→E 7-point, GS 0–6 at 30% contributing marks)
+  (b) `fosce-2tier` — the newer FOSCE template format (Not done/Partially done/Done checklist +
+      Not Attempted/Poor/BE/ME/AE/Excellent section-overall, OP/PS at 25%, GS 1–5 NON-contributing,
+      used for standard setting only)
+Each case declares its `rubric_format` and `year`. Old-format cases keep the old rubric; new-format
+cases use the FOSCE rubric. The examiner contract and scoring math branch on format. UI shows the
+year/vintage per case so students know which exam style they're practising against.
+10 new case YAML files authored (8 old-format from PDFs + 2 new-format from FOSCE templates) for
+a total of 11 cases (incl. the existing Aboriginal Health flagship).
+**Rationale:** UWA uses both formats across different exam years/disciplines. Students need to
+practise against whichever format their upcoming exam will use. Authenticity demands supporting both
+rather than forcing all cases into one schema.
+**Superseded in part by CR7 (below):** <!-- CR7 cross-reference, added per CR7's explicit instruction -->
+this entry's `rubric_format` classic-7pt/fosce-2tier **fork** was never built — CR7 (decided
+2026-07-11, before CR6's code landed) found the "classic" format was itself wrong (conflating a
+per-criterion checklist with a section-quality scale) and unified BOTH formats onto one model
+(`checklist_scale` + `section_scale` + `has_op_ps` flag) instead of a format-discriminated fork.
+`CR6-SCHEMA`, `CR6-SCORE`, `CR6-EXAM` below are satisfied via CR7's unified shape, not this
+entry's original fork design — see CR7 for the actual implemented model. CR6's non-scale scope
+(year, body_system, structured provenance, images, UI year/format badges, 11-case seeding) is
+unaffected and implemented as planned.
+**Impact assessment:**
+```
+CR6-DESIGN → DESIGN.md         — rubric schema §1 gains format discriminator; scoring math branches;
+                                  examiner contract handles both; OP/PS component added               [x]
+CR6-CASE   → CASE_FORMAT.md    — schema gains rubric_format, year, op_ps fields; add FOSCE worked
+                                  example reference                                                   [x]
+CR6-REQ    → REQUIREMENTS.md   — new FR: year/vintage shown per case in UI; examiner handles both
+                                  rubric shapes; 11 cases in MVP scope                                [x]
+CR6-TEST   → TEST_SPEC.md      — new acceptance test: one old-format + one new-format case both
+                                  score correctly end-to-end                                          [x]
+CR6-OVER   → OVERVIEW.md       — note dual-format support; 11 cases                                  [x]
+CR6-ROAD   → ROADMAP.md        — 10 new cases added; MVP = 11 total (9 old + 2 new format)           [x]
+CR6-SCHEMA → content/cases/_schema.ts — Zod schema extended for fosce-2tier fields (rubric_format,
+                                  year, op_ps, checklist_scale, section_scale, sub_items,
+                                  contributes_marks on GS) — SUPERSEDED: built via CR7-SCHEMA's
+                                  unified shape instead of a rubric_format fork (no fork field
+                                  exists in the schema)                                               [x]
+CR6-SCORE  → src/lib/scoring.ts — branch scoring math on rubric_format (GS contributes vs not;
+                                  OP/PS inclusion) — SUPERSEDED: built via CR7-SCORE's
+                                  has_op_ps/contributes_marks flags instead of a format branch        [x]
+CR6-EXAM   → src/ai/examiner*  — examiner prompt/tool schema handle both formats — SUPERSEDED:
+                                  built via CR7-EXAM's unified checklist/section-scale schemas        [x]
+CR6-UI     → scorecard + cases browser — show year/vintage; render both rubric shapes                 [x]
+CR6-SEED   → scripts/seed-cases.ts + 10 new case YAML files — placed at
+             content/cases/<id>/case.yaml; `_incoming_cases/`/`_incoming_images/` staging dirs
+             removed                                                                                  [x]
+CR6-IMAGES → content/cases/uwa-ed-trauma-mva/images/{ct-cspine,ct-abdomen,cxr}.jpeg +
+             content/cases/uwa-oncology-mscc/images/mri-thoracic-mscc.jpeg — extracted from
+             source PDFs, verified against case content, placed per AQ1 (in-repo, relative path).
+             Served via the new `/api/cases/[caseId]/images/[...path]` route (auth-gated, path-
+             traversal-checked); the 5th referenced image (surgery case CXR) intentionally NOT
+             sourced — see BD-41.                                                                     [x]
+```
+**BUILD & VERIFY (required for `done`):**
+```
+CR6-BUILD  → code + content + tests — 11 cases validate against the schema and seed cleanly;
+                                  case browser shows year/body_system/provenance badges; a
+                                  FOSCE-template case scores end-to-end with an op_ps verdict and
+                                  a non-contributing global score                                     [x]
+```
+*Verified 2026-07-12 — see the shared verification note under CR7-BUILD (same test run covers
+both CRs): `pnpm seed:cases` inserted all 11 cases including both FOSCE-template ones; the
+FOSCE-shaped mock scoring path (`scripts/test-examiner.ts`'s CR7 companion assertions) is green;
+case browser badges (year/FOSCE-OP-PS/provenance) and a no-patient FOSCE case's runner (null
+patient, `at_start` card, corrected phase order) visually confirmed via screenshots.*
+
+### CR7 · Unify rubric model — checklist + section-quality scale (supersedes the classic-7pt/fosce-2tier fork) · 2026-07-11 · STATUS: done · URGENT (pre-alpha, affects already-live scoring)
+
+**Resolves:** BD-32 (definitively — confirmed against the physical Aboriginal Health/ENT mark
+sheet, user-supplied image, 2026-07-11).
+
+**Finding:** The real UWA sheet does NOT use one continuous 7-point ladder
+(`PD<D<P<BE<ME<AE<E`) per criterion. It uses **two separate scales**, visually distinguished on
+the sheet itself (white/unshaded vs grey/bold cells):
+  - **Per-criterion checklist** (2-point, per the physical sheet): `Partially done` / `Done`
+    (unmarked = not done; no explicit third option on this sheet).
+  - **Section-overall quality** (5-point, per the physical sheet): `Poor` / `Below Expectation` /
+    `Meets Expectation` / `Above Expectation` / `Excellent`.
+
+This is structurally the SAME shape already built for the 2 new FOSCE cases
+(`checklist_scale` + `section_scale`). **Decision: unify — one rubric model for all cases,**
+differentiated only by two optional flags, not a `rubric_format` string fork:
+  - `has_op_ps: boolean` (FOSCE templates: true / classic UWA sheets: false)
+  - `contributes_marks: boolean` (classic: true, GS 0–6 at 30% adds to the total / FOSCE:
+    false, GS 1–5 is standard-setting only)
+
+**Implementation note (Claude Code, 2026-07-12) — deviation from the worked example above, flagged
+for confirmation, not silently resolved:** built `checklist_scale` as **3-point**
+(`Not_done`/`Partially_done`/`Done`) and `section_scale` as **6-point** (adding `Not_Attempted` at
+the bottom) rather than the 2-point/5-point sets described above. Reason: the two FOSCE case files
+this entry itself cites as "already using the correct shape" (`uwa-intmed-copd-prescribing.yaml`,
+`uwa-surgery-acute-abdomen.yaml`) actually declare `checklist_scale: [Not_done, Partially_done,
+Done]` and `section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation,
+Above_Expectation, Excellent]` verbatim — 3 and 6 values, not 2 and 5. Built against the actual
+file content (the primary source of truth) rather than this entry's prose summary, since (a) an
+explicit `Not_done` gives every criterion a real value under the engine's "every active criterion
+marked exactly once" invariant, with no way to represent "absent" otherwise, (b) `Not_Attempted`
+is meaningful, real content for multi-task FOSCE stations where a candidate may run out of time
+before a later section, and (c) reverting to 2-point/5-point would mean editing those two
+already-authored FOSCE files to remove `Not_done`/`Not_Attempted` values this entry asserts are
+already correct — a bigger, more destructive change than proceeding on the file content as
+authored. **Needs user confirmation against the physical sheet** — logged as **BD-43** for
+pre-alpha review. Field name is `contributes_marks` (not `gs_contributes_marks` as the prose
+above says) — matching this entry's own worked YAML example, which uses `contributes_marks`.
+
+**Severity — why this is urgent, not a normal BD:** the Aboriginal Health flagship is
+**already built, merged, and live** (CR1) using the wrong single-ladder model for BOTH
+per-criterion marks and the section-overall. This is a scoring-correctness defect in shipped
+code, not a documentation gap. Fix before real students touch it. No real student data exists
+yet (pre-alpha) — blast radius is contained to demo/mock runs.
+
+**Sequencing:** CR6 (fosce schema support) had NOT been built yet — folded this correction
+directly into CR6's build rather than building the fork first and refactoring immediately after.
+
+**The mechanical fix, AS BUILT (applied to the flagship + all 8 classic files; see the
+implementation note above for the 3-pt/6-pt vs 2-pt/5-pt deviation):**
+```yaml
+# BEFORE (wrong — one flat 7-point scale):
+rubric:
+  scale: [PD, D, P, BE, ME, AE, E]
+
+# AFTER (as built — two separate scales, matching the real sheet):
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false                              # classic sheets don't have OP/PS
+global:
+  code: GS
+  weight: 0.30
+  scale: "0-6"
+  half_marks: false
+  contributes_marks: true    # classic: explicit now, instead of implied
+```
+
+**Impact assessment:**
+```
+CR7-DESIGN  → DESIGN.md          — DESIGN-1 (rubric schema): replace scale with checklist_scale +
+                                    section_scale + has_op_ps/contributes_marks flags, for ALL
+                                    cases (not a format fork). DESIGN-2 (examiner contract):
+                                    criteria[].mark draws from checklist_scale (3-pt, as built);
+                                    section_overall.mark draws from section_scale (6-pt, as
+                                    built) — NOT the same label set. Worked JSON example updated. [x]
+CR7-CASE    → CASE_FORMAT.md     — rewrote the rubric shape section + worked ARF example to the
+                                    unified two-tier model; removed references to a flat 7-point
+                                    scale per criterion.                                          [x]
+CR7-SCHEMA  → content/cases/_schema.ts — RubricSchema: checklist_scale, section_scale,
+                                    has_op_ps (bool), op_ps block optional-if-true,
+                                    global.contributes_marks (bool, required). Removed the old
+                                    flat `scale` field and `rubric_format` enum fork — replaced
+                                    with the two flags.                                           [x]
+CR7-SCORE   → src/lib/scoring.ts — split into CHECKLIST_TO_NUM (Not_done=1…Done=3) and
+                                    SECTION_SCALE_TO_NUM (Not_Attempted=1…Excellent=6).
+                                    weightedTotal(): section-overall math uses
+                                    SECTION_SCALE_TO_NUM; GS term included only when
+                                    contributes_marks===true; op_ps term added when has_op_ps.
+                                    No real student data existed under the old model — nothing to
+                                    recompute (BUILD-time-only defect, confirmed via git history). [x]
+CR7-EXAM    → src/ai/prompts/examiner-tool-schema.ts + examiner-system.ts — criteria[].mark enum
+                                    → checklist_scale values only; section_overall.mark enum →
+                                    section_scale values only (NOT the same enum — this was the
+                                    core defect). Cached stable-prefix instructions rewritten to
+                                    teach Sonnet the two-scale distinction explicitly. op_ps
+                                    verdict block added, present when has_op_ps.                  [x]
+CR7-UI      → attempts/[id]/page.tsx (scorecard) — ChecklistMarkChip (criteria) and
+                                    SectionMarkChip (section-overall/empathy/op_ps) are separate
+                                    components with separate legends — no shared "7-point" caption.[x]
+CR7-FLAGSHIP → content/cases/uwa-abhealth-arf/case.yaml — mechanical fix applied (already-LIVE
+                                    case). Acceptance walkthrough re-run post-fix, mock mode:
+                                    Hx chat → CR probe → Mx probe → finish → debrief rendered
+                                    all 3 sections + gates + coaching correctly. PASSED.          [x]
+CR7-CASES10 → all 8 classic-format incoming case files (_incoming_cases/) — mechanical fix
+                                    applied BEFORE placement into content/cases/.                  [x]
+CR7-TEST    → TEST_SPEC.md + AT-EXAM/AT-RUBRIC-MATH — pass criteria now reference the two
+                                    separate scales, not one 7-point label set.                    [x]
+CR7-BD      → docs/DECISION_LEDGER.md — BD-32 marked resolved (superseded by CR7).                [x]
+CR7-REQ     → REQUIREMENTS.md — FR-RUB-02 and FR-SCORE-01 rewritten: per-criterion =
+                                    checklist_scale (3-pt, as built); section-overall =
+                                    section_scale (6-pt, as built).                                [x]
+CR7-OVER2   → OVERVIEW.md §6 — "the exact UWA 7-point scale" corrected to describe the two-tier
+                                    model. (Distinct from CR6-OVER.)                               [x]
+CR7-ROAD2   → ROADMAP.md — "(7-point scale, criteria, section overall)" corrected to the two-tier
+                                    model. (Distinct from CR6-ROAD.)                               [x]
+CR7-PLANNOTE → docs/FLAGSHIP_E2E_IMPLEMENTATION_PLAN.md — frozen historical delivery record;
+                                    added a corrective footnote pointing to CR7 (CR4-PLAN pattern)
+                                    rather than editing the historical narrative.                  [x]
+```
+
+**Cross-reference note for CR6:** applied above — `CR6-SCHEMA` now carries a "SUPERSEDED" note
+pointing here rather than describing its own fork.
+
+**BUILD & VERIFY (required for `done`; added per CLAUDE.md §8 — the source entry didn't separate
+this from the impact list):**
+```
+CR7-BUILD  → code + tests     — schema/scoring/examiner/mock/UI rewritten to the two-scale model;
+                                `pnpm typecheck && pnpm test:unit && pnpm build` green; the
+                                flagship acceptance walkthrough re-run post-fix in mock mode
+                                (CR7-FLAGSHIP) and the 11-case `pnpm seed:cases` run (CR6-BUILD)   [x]
+```
+*Verified 2026-07-12: `pnpm typecheck`, `pnpm build`, and all 6 `pnpm test:unit` suites (scoring
+math incl. CR7 op_ps/non-contributing-GS cases, phase machine, examiner pipeline incl. CR7
+op_ps/no-empathy shapes, key-source seam, flagship content, growth-loop stats) green. Local
+Postgres migrated + `pnpm seed:cases` inserted all 11 cases cleanly (schema-valid, images
+resolved). `pnpm e2e:acceptance` (the flagship, mock mode) PASSED end-to-end: Hx chat → CR probe →
+Mx probe → finish → debrief, rendering the two DISTINCT scale legends (checklist for criteria,
+section-scale for section-overall/empathy) and correct chips — visually confirmed via captured
+screenshots. A no-patient FOSCE case (`uwa-surgery-acute-abdomen`) spot-checked separately:
+`patient: null` skips the chat UI correctly, the `at_start` progression card fires immediately,
+the phase stepper shows the corrected `Ix1 → Mx → Ix2 → CR` order, and phase-tagged examiner
+questions route correctly. One bug found and fixed during this verification pass: `ScoreReveal`
+hardcoded a "/6" suffix that duplicated a new per-station-scale suffix added alongside it —
+fixed by making the denominator a `max` prop instead. STATUS flips to `done` now that both docs
+and build+verify are complete (CLAUDE.md §8).*
 
 ---
 
@@ -319,15 +535,121 @@ cheap follow-on YAML cases (per CR3) as soon as the live E2E loop is proven — 
 on the full 50-attempt review.
 **Trigger to decide:** at the pre-alpha review, once NT-DEPLOY is green.
 
-#### BD-32 · Verify the 7-point scale's ordinal semantics against the physical UWA sheet · 2026-07-05 · open · milestone: pre-alpha
+#### BD-32 · Verify the 7-point scale's ordinal semantics against the physical UWA sheet · 2026-07-05 · resolved (superseded by CR7) · milestone: pre-alpha
 **Decision needed:** The scale is stored as `PD D P BE ME AE E` mapped PD=1…E=7 "ascending
 quality" — which ranks "Done" (2) BELOW "Poor" (3). A plausible reading of the real mark sheet is
 that PD/D is a separate *completion* scale and P…E the *quality* scale, collapsed during
 transcription. The examiner prompt teaches Sonnet this ascending order, so if the collapse is
 wrong it distorts live marking (not just the analytics-only weighted total).
-**Trigger to decide:** pre-alpha, against the physical Aboriginal Health / ENT mark sheets (held
-by the user). If two scales: split the enum and remap `LABEL_TO_NUM` + the examiner prompt (small
-follow-up CR).
+**Resolution (2026-07-11):** confirmed against the physical Aboriginal Health / ENT mark sheets —
+exactly two separate scales, as suspected. See **CR7** for the full fix (checklist_scale +
+section_scale, unified across all cases) — this BD is superseded by that entry, not separately
+actioned.
+
+#### BD-37 · LEAPS case — estimated section weights · 2026-07-08 · open · milestone: pre-alpha
+**Context:** UWA source sheet for the LEAPS COVID-vaccine-counselling case (`uwa-leaps-covid-vaccine`)
+labels section weights as "(weighting %)" with the percentage left blank on both the Hx and CS
+sections. Only ES (10%) and GS (30%) were explicit.
+**Decision taken (interim):** estimated Hx = 20%, CS = 40%, based on relative content volume and
+the station's counselling-dominant focus, to let the case be schema-valid and scorable now.
+**Needs:** clinician sign-off on the actual weight split before this case is used with real
+students — the estimate is a placeholder, not a verified figure.
+
+#### BD-38 · Rural GP case — estimated section weights · 2026-07-08 · open · milestone: pre-alpha
+**Context:** UWA source sheet for the Rural GP STI-results case (`uwa-ruralgp-sti`) labels section
+weights as "(weighting %)" with the percentage left blank on both the Hx and CS sections. Only ES
+(10%) and GS (30%) were explicit.
+**Decision taken (interim):** estimated Hx = 25%, CS = 35%, based on relative content volume.
+**Needs:** clinician sign-off on the actual weight split before this case is used with real
+students.
+
+#### BD-39 · ED trauma case — estimated section weights (no explicit % on source) · 2026-07-08 · open · milestone: pre-alpha
+**Context:** the ED trauma case (`uwa-ed-trauma-mva`) source sheet uses a structurally different
+rubric layout from the other 8 classic-format cases — two large sections (History+Assessment,
+Investigations+Impression) plus Management, with NO explicit percentage weight stated anywhere on
+the sheet (unlike other cases which at least had "Hx 40%" etc. even if some were blank).
+**Decision taken (interim):** estimated Hx+Ex = 35%, Ix = 30%, Mx = 25%, based on content volume
+and clinical weight of each phase in a trauma primary/secondary survey. GS assumed at the standard
+30% (not stated either).
+**Needs:** clinician review of both the section split AND whether GS=30% is the right
+assumption for this case, since the source sheet's silence here is more complete than the other
+two (BD-37/38 at least had a "%" placeholder; this one has none).
+
+#### BD-40 · All 10 CR6 cases (+ the flagship) ship with `provenance.reviewed_by: ""` · 2026-07-11 · open · milestone: pre-alpha
+**Context:** every case in the MVP — the flagship and all 10 CR6 follow-ons — has an empty
+`provenance.reviewed_by`. None has had clinician sign-off on rubric fidelity yet; the loader
+(`lintCase`) warns on this (non-blocking) so it stays visible rather than silently shipping.
+**Decision taken (interim):** ship with the warning rather than block seeding — clinician
+bandwidth is scarce and the alpha is small/closed, so a warned, tracked gap is preferable to
+delaying the whole build on 11 sign-offs at once.
+**Needs:** before real students are scored against these rubrics, at minimum the cases actually
+used in the alpha need a clinician's read-through (rubric weights, gate content, cultural
+sensitivity where relevant — see also BD-12 for the flagship specifically). Grep
+`reviewed_by: ""` across `content/cases/*/case.yaml` at the pre-alpha review to see what's still
+outstanding.
+
+#### BD-41 · Surgery FOSCE case — CXR image not sourced; needs verified open-licence image or UI fallback · 2026-07-11 · open · milestone: pre-alpha
+**Context:** `uwa-surgery-acute-abdomen` references a chest X-ray showing free air under the
+diaphragm (pneumoperitoneum). No authentic UWA source image exists for this case (the FOSCE
+templates were text-only documents, unlike the PDF-ZIPs which had real embedded scan images).
+An image-search pass found no result with confirmable licensing — search result titles/thumbnails
+don't carry verifiable license metadata; a source with an explicit license tag (Wikimedia Commons
+file page, or Radiopaedia's Public Domain filter) must be checked manually before any image is
+placed in the repo.
+**Decision needed:** Either (a) source a verified public-domain / CC0 image directly from
+Wikimedia Commons or Radiopaedia (checking the licence tag on the actual file page, not a search
+result), and add it at `content/cases/uwa-surgery-acute-abdomen/images/cxr-air-under-diaphragm.jpeg`;
+or (b) keep the case text-only indefinitely for this finding.
+**Interim UI requirement (built regardless of (a)/(b)):** the case-images route
+(`/api/cases/[caseId]/images/[...path]`) plus a client-side `CardImage` component render a clear
+fallback — *"Image not yet available for '<label>' — see the findings text above."* — in place of
+a broken image on `onError`, rather than a broken image icon or silent omission. This fallback is
+general-purpose (any future case missing an image hits the same path), not a one-off patch for
+this case. **Built and verified** (2026-07-12) — the interim requirement's status is `resolved`;
+only the (a)/(b) image-sourcing decision itself remains open.
+**Trigger to decide:** at the pre-alpha readiness review — resolve (a) or explicitly accept (b)
+before real students see this case.
+
+#### BD-43 · CR7's checklist/section-scale value counts — built 3-pt/6-pt, not the 2-pt/5-pt worked example · 2026-07-12 · open · milestone: pre-alpha
+**Context:** CR7_LEDGER_ENTRY.md's prose and worked YAML example specify `checklist_scale` as
+2-point (`Partially_done`/`Done`) and `section_scale` as 5-point (`Poor`→`Excellent`, no
+`Not_Attempted`) — read directly off the physical mark sheet. But the two FOSCE case files that
+same entry cites as "already using the correct shape" declare 3-point (`Not_done` added) and
+6-point (`Not_Attempted` added) respectively, and were built/authored before this session.
+**Decision taken (interim):** built the engine (schema, scoring, examiner prompt/tool-schema,
+mock, UI) against the 3-point/6-point set actually present in the FOSCE case files, not the
+2-point/5-point set in CR7's prose — see the implementation note inside the CR7 ledger entry
+above for the full reasoning (explicit not-done state; Not_Attempted is real content for
+multi-task stations; reverting would mean destructively editing already-authored file content).
+**Needs:** confirm against the physical sheet whether the 3rd checklist value / 6th section-scale
+value are genuinely present (e.g. an unmarked checkbox = a real "Not_done" cell vs. simply absent)
+or whether CR7's 2-pt/5-pt reading was the more literal transcription and the FOSCE files
+themselves need correcting instead. Either outcome is a small, contained fix (the value sets are
+defined in exactly one place each — `drizzle/schema.ts`'s `CHECKLIST_LABELS`/`SECTION_SCALE_LABELS`).
+**Trigger to decide:** pre-alpha, against the same physical sheet used to resolve BD-32/CR7.
+
+#### BD-44 · Classic-sheet weight-sum convention is inconsistent across the 8 CR6 classic-format cases · 2026-07-12 · open · milestone: pre-alpha
+**Context:** the flagship's rubric convention (per D-3) is: section weights alone sum to ≈1.00,
+with Empathy and Global sitting additionally "on top" (flagship total = 1.40 across
+sections+ES+GS). Validating the 8 new classic-format cases against that same convention, only 2
+of 8 (`uwa-ed-trauma-mva`, `uwa-ent-ssnhl` — both already flagged in BD-38/39-adjacent notes as
+estimated) come close to it, and even those don't land cleanly. The other 6 — including several
+whose `authenticity_notes` say weights were "transcribed verbatim," not estimated — have section
+weights that sum to ≈0.60, matching a DIFFERENT convention: sections + ES + GS together ≈1.00.
+**Why this isn't a bug being silently fixed:** `weightedTotal()` normalises by the actual sum of
+weights used regardless of which convention a case follows, so scoring math is correct either
+way — this only affects the RELATIVE proportion sections vs. ES/GS carry in the weighted total,
+which is a real content-fidelity question, not an engine defect. The loader's lint warns on
+`sections-alone` sums outside 0.9–1.1 for classic-format cases (matching the flagship/D-3
+convention) — 6 of 8 warn.
+**Decision taken (interim):** ship with the warnings rather than assume either convention is
+"right" and silently renormalise content authored by an earlier session working from real sheets.
+**Needs:** clinician/content review against the physical sheets for the 6 "verbatim" cases —
+confirm whether their section weights are meant to be read as "100% of the mark, with ES/GS
+separate" (flagship convention) or "60% of a 100% total that ES/GS complete" (their as-authored
+convention). Affects: `uwa-anaesthetics-ponv`, `uwa-gensurg-postop-fever`, `uwa-leaps-covid-vaccine`
+(also BD-37), `uwa-oncology-mscc`, `uwa-palliative-hf`, `uwa-ruralgp-sti` (also BD-38).
+**Trigger to decide:** pre-alpha readiness review, alongside BD-37/38/39/40.
 
 ---
 
@@ -376,6 +698,41 @@ gate — a deviation from TEST_SPEC §4's "on PR → main: add ACCEPTANCE".
 **Why:** no hermetic app+DB boot in CI yet; the manual pre-deploy run covers the alpha's risk.
 **Trigger to revisit:** post-alpha — wire a CI job that boots Postgres + the app in mock mode and
 runs the acceptance walk on PR → main.
+
+#### BD-42 · Progression-card reveals fire only at phase BOUNDARIES, not mid-phase · 2026-07-12 · resolved · milestone: post-alpha
+**Decision:** generalized the original single hardcoded Hx→`examination_findings` reveal (BD-15)
+into a data-driven `after_phase`/`at_start` field on any progression card, fired as a `system`
+transcript turn when the student leaves the named phase (or immediately at attempt start). This
+covers every CR6 case's reveal with one mechanism instead of one-off code per case.
+**What this does NOT do:** several source sheets describe reveals that happen *within* one phase
+— e.g. `uwa-ed-trauma-mva`'s primary-survey findings and secondary-survey findings are both
+nominally "during Ex," and `uwa-gensurg-postop-fever`'s wound findings are "during_examination."
+The engine has no mid-phase/conversational trigger detection, so these cases' cards are collapsed
+to fire together at the nearest phase boundary (e.g. both trauma survey cards fire entering Ex)
+rather than progressively as the student describes each survey. Functionally the station still
+completes and scores correctly; the findings just arrive earlier/together rather than
+incrementally.
+**Trigger to revisit:** if alpha students or content review flag the collapsed-reveal cases
+(`uwa-ed-trauma-mva`, `uwa-gensurg-postop-fever`) as confusing or too easy (all findings visible
+before the relevant question is even asked) — would need a real intra-phase trigger mechanism
+(e.g. matching on the student having sent ≥1 message in the phase, or an explicit "reveal on
+request" UI action) to do better.
+
+#### BD-45 · Holistic rubric sections (CS, CS2) render as empty phase-stepper steps · 2026-07-12 · resolved · milestone: post-alpha
+**Context:** a few CR6 FOSCE/classic cases (`uwa-intmed-copd-prescribing`'s `CS`,
+`uwa-palliative-hf`'s `CS2`) score a "communication skill" section holistically across the WHOLE
+encounter rather than at a dedicated interaction stage — there's no card or examiner question
+tied to entering that phase. Since `station_phases` is currently both "the walked interaction
+sequence" AND "the set of rubric sections considered active for scoring" (a section not in
+`station_phases` is silently excluded from scoring), these phase codes have to stay in
+`station_phases` to keep the section scoreable, which means the phase stepper shows a step with
+nothing to do at it beyond clicking "Continue."
+**Decision taken (interim):** keep it — a slightly awkward empty step is far cheaper than
+decoupling "phases walked" from "sections scored," which would be a real engine change (two
+separate case-level lists instead of one, threaded through the state machine, the runner, and the
+examiner's active-section filter).
+**Trigger to revisit:** post-alpha, if this UX rough edge shows up in student feedback or a
+future case makes it worse (e.g. more than one holistic no-op section per station).
 
 ---
 

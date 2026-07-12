@@ -53,6 +53,7 @@ async function checkImages(c: CaseFile, dir: string, path: string) {
   const refs: string[] = [];
   for (const card of Object.values(c.progression_cards ?? {})) {
     if (card.image) refs.push(card.image);
+    for (const img of card.images ?? []) refs.push(img.path);
   }
   for (const ref of refs) {
     const p = join(dir, ref);

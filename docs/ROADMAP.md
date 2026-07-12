@@ -33,8 +33,10 @@ hard management/counselling judgment); a history-only slice never tested that.
 - Student walks the flagship's **declared phases in one encounter** — History (AI patient, Haiku)
   → Examination-findings → Investigation → Management/Counselling — exactly as the case declares.
 - **AI examiner** (Sonnet) scores the full multi-phase transcript against the **exact full UWA
-  rubric as data**: per-section marks (7-point scale, criteria, section overall) + **Empathy Score
-  (10%)** + **Global Score (0–6, 30%)** + must-pass critical-error gates.
+  rubric as data**: per-section marks (a 3-point checklist per criterion, an independent 6-point
+  section-overall quality scale — CR7) + **Empathy Score (10%)** + **Global Score** + must-pass
+  critical-error gates.
+  <!-- CR7-ROAD2 | see DECISION_LEDGER CR7 | 2026-07-11 -->
 - Scorecard + coaching feedback + **model-answer worked-example view** + `score_feedback`
   (fair/unfair) prompt.
 - **Managed AI key** for the alpha; **BYO-key seam built but not required** (see below).
@@ -42,11 +44,14 @@ hard management/counselling judgment); a history-only slice never tested that.
 
 ### 📍 After E2E — add cases (cheap follow-ons)
 <!-- CR3-ROAD | see DECISION_LEDGER CR3 | 2026-07-01 -->
+<!-- CR6-ROAD | see DECISION_LEDGER CR6 | 2026-07-08 -->
 Per **CR3**, content is **flagship-first**: once the end-to-end engine works on the flagship,
 additional UWA cases are **low-effort follow-on YAML** authored to `CASE_FORMAT.md` — case #2 is
 data-entry, not new engine work. Depth before breadth: de-risk the whole loop on one case, fix
-once, then scale content cheaply. (Additional cases remain ⚪ Deferred in OVERVIEW §7 until the
-E2E loop is proven.)
+once, then scale content cheaply. Per **CR6**, this has since happened: **10 follow-on cases**
+(8 classic-sheet + 2 FOSCE-template) are authored and seeded alongside the flagship — **11 cases
+total** in MVP scope, each with `year`/`body_system`/provenance metadata shown in the case
+browser.
 
 ### 📍 AI key source — managed default, BYO optional
 <!-- CR2-ROAD | see DECISION_LEDGER CR2 | 2026-07-01 -->

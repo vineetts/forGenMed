@@ -7,10 +7,14 @@ export async function listCases() {
       id: cases.id,
       title: cases.title,
       specialty: cases.specialty,
+      bodySystem: cases.bodySystem,
       difficulty: cases.difficulty,
+      year: cases.year,
       timeLimitMin: cases.timeLimitMin,
       setting: cases.setting,
       stationPhases: cases.stationPhases,
+      rubric: cases.rubric,
+      provenance: cases.provenance,
     })
     .from(cases)
     .orderBy(asc(cases.title));

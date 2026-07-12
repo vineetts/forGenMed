@@ -1,0 +1,186 @@
+id: uwa-anaesthetics-ponv
+title: "Pre-anaesthetic assessment — tonsillectomy (PONV risk)"
+specialty: "Anaesthetics"
+body_system: "Anaesthetics"
+difficulty: intermediate
+time_limit_min: 8
+setting: "Fiona Stanley Hospital, Anaesthetics Pre-Admission Clinic"
+interaction: face_to_face
+year: null
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (Anaesthetics)"
+  authenticity_notes: "Rubric weights and criteria transcribed verbatim. Section 3 criteria numbering starts at 2.1 in source (likely a typo); renumbered to 3.1–3.3 for consistency."
+  reviewed_by: ""
+
+station_phases: [Hx, Ex, Mx]
+
+candidate_instructions: |
+  You are an RMO at Fiona Stanley Hospital in the Anaesthetics Pre-Admission Clinic.
+  You have been asked to see Janine, a 22 year-old patient who has been booked in by ENT for an
+  elective tonsillectomy for recurrent acute tonsillitis.
+  You are required to:
+  • Perform a Pre-Anaesthetic Assessment on Janine (i.e. this includes a focused history and
+    examination — to which you will be provided with examination findings).
+  • Answer the examiner's questions.
+  You will have eight minutes to complete this station.
+
+patient:
+  persona:
+    name: Janine
+    role: "22yo female patient, nurse by profession, lives with partner (paramedic)"
+    manner: "Cooperative, slightly nervous about surgery; clear communicator"
+  opening_line: "Hi, I'm here for my pre-op assessment before my tonsillectomy."
+  volunteered:
+    - "Multiple episodes of acute tonsillitis"
+    - "Waitlisted under public system for tonsillectomy, consented by ENT surgeons"
+  if_asked:
+    asthma: "Asthma — Salbutamol 200µg (2 puffs) PRN; no regular use, no overnight cough, no exacerbations, no hospitalisations or ICU"
+    anxiety: "Anxiety — Sertraline 50mg PO mane, under Mental Health Care Plan"
+    covid: "Had mild COVID-19 about 3 weeks ago; nil residual or long-COVID symptoms"
+    fracture: "Colles fracture 3 years ago (reduced in Esperance ED whilst on Leavers); healed, nil complications"
+    appendicectomy: "Appendicectomy 5 years ago"
+    ponv: "After the appendicectomy — significant nausea and vomiting post-op; no awareness intra-operatively; no uncontrolled pain"
+    anaesthetic_type: "General anaesthetic for appendicectomy; not aware if TIVA or volatile. Bier's block for the Colles fracture reduction"
+    meds: "Salbutamol PRN, Sertraline 50mg mane, Combined Oral Contraceptive Pill; no fish oil or turmeric"
+    allergies: "Tramadol — causes quite severe nausea and vomiting, no anaphylaxis"
+    family_hx: "Father has ischaemic heart disease; mother has hypothyroidism; no malignant hyperthermia or pseudocholinesterase deficiency in family"
+    substances: "Nil alcohol, nil smoking, nil illicit substances"
+    social: "Nurse, lives with partner (paramedic); no exercise tolerance issues; regularly runs 5–10km before work"
+  background:
+    pmh: "Asthma (mild, well-controlled), anxiety, previous COVID-19 (mild), Colles fracture (healed)"
+    surgical: "Appendicectomy (5 years ago), Colles fracture reduction (Bier's block)"
+    meds: "Salbutamol PRN, Sertraline 50mg, COCP"
+    allergies: "Tramadol (severe N&V, no anaphylaxis)"
+  never_reveal_unprompted:
+    - "Do NOT volunteer the PONV history — only reveal if asked about post-operative complications."
+    - "Do NOT mention malignant hyperthermia or pseudocholinesterase deficiency unless specifically asked about family anaesthetic history."
+
+examiner:
+  findings_release: after_history
+  questions:
+    - q: "What are the key issues for this patient from an anaesthetic perspective and the key contributing risk factors?"
+      phase: Mx
+      model:
+        - "Patient factors: female, previous PONV history, non-smoker, anxiety, young age (<50)"
+        - "Anaesthetic factors: opioid analgesia post-operatively, volatile anaesthetic for maintenance"
+        - "Surgical factors: nil"
+    - q: "What is a risk stratification score for PONV and how would this patient rank?"
+      phase: Mx
+      model:
+        - "Apfel Score for PONV risk stratification"
+        - "Criteria: Female / Past Hx of PONV or motion sickness / Non-smoker / Post-operative opioids"
+        - "Score: 4 — High Risk"
+    - q: "What would be your management approach to a patient with high PONV risk?"
+      phase: Mx
+      model:
+        - "Anti-emetics (high risk requires >2): Dexamethasone (induction), Ondansetron (induction), Droperidol (end)"
+        - "Second line: Metoclopramide, Cyclizine, Prochlorperazine"
+        - "Maintenance: requires TIVA (not volatile)"
+        - "Post-op analgesia: alternative to atypical opioids; consider Paracetamol, intra-operative Parecoxib"
+
+progression_cards:
+  examination_findings:
+    reveal: after_history
+    after_phase: Hx
+    content: |
+      General inspection: alert, comfortable and responsive.
+      Observations: HR 80, BP 110/70, SpO2 99% on RA, RR 14, Temp 37.0°C.
+      BMI: 22.
+      Airway: adequate flexion at lower cervical spine / extension at upper cervical spine,
+      adequate jaw protrusion, thyromental distance 6cm, inter-incisor gap 5cm, no loose
+      dentition/crowns/bridges, Mallampati Class I.
+      Cardiovascular: regular pulse, HSDNA, JVPNE.
+      Respiratory: BAE, no wheeze or crackles.
+
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
+  sections:
+    - code: Hx
+      label: "Anaesthetics Assessment"
+      weight: 0.30
+      criteria:
+        - id: "1.1"
+          label: "PMH — enquires about concurrent conditions (GORD, OSA, CVS/Resp)"
+          cues: []
+        - id: "1.2"
+          label: "Past anaesthetic history — type, issues with agents, complications intra/post-op (esp. pain and PONV)"
+          cues: []
+        - id: "1.3"
+          label: "Past surgical history — previous procedures, complications"
+          cues: []
+        - id: "1.4"
+          label: "Medications and allergies — broad list, allergies to anaesthetic agents or analgesics incl. anaphylaxis"
+          cues: []
+        - id: "1.6"
+          label: "Family history — malignant hyperthermia and pseudocholinesterase deficiency"
+          cues: []
+        - id: "1.7"
+          label: "Social history — functional capacity and exercise tolerance"
+          cues: []
+        - id: "1.8"
+          label: "Drug history — alcohol, smoking, illicit substances"
+          cues: []
+      overall_anchors:
+        below: "Incomplete anaesthetic assessment missing key risk factors."
+        meets: "Systematic assessment covering major anaesthetic concerns."
+        above: "Thorough, structured assessment identifying all risk factors and their implications."
+    - code: Ex
+      label: "Examination"
+      weight: 0.10
+      criteria:
+        - id: "2.1"
+          label: "Elicits a structured and focused anaesthetics examination"
+          cues: []
+        - id: "2.2"
+          label: "General inspection, vital signs and measurements"
+          cues: []
+        - id: "2.3"
+          label: "Appropriate airway assessment — neck ROM, inter-incisor gap, thyromental distance, dentition, Mallampati"
+          cues: []
+        - id: "2.4"
+          label: "Generalised cardiac and respiratory assessment — auscultation, JVP, pulse"
+          cues: []
+      overall_anchors:
+        below: "Disorganised or incomplete examination description."
+        meets: "Structured examination covering major systems."
+        above: "Fluent, complete examination with all airway assessment components."
+    - code: Mx
+      label: "Management and Counselling"
+      weight: 0.20
+      criteria:
+        - id: "3.1"
+          label: "Identifies patient suitable for surgery but at increased PONV risk (sex, past history, non-smoking, anxiety, young age)"
+          cues: []
+        - id: "3.2"
+          label: "Stratifies risk via Apfel Score — determines high risk"
+          cues: []
+        - id: "3.3"
+          label: "Discusses appropriate management plan for high-risk PONV (anti-emetics, TIVA, multi-modal analgesia)"
+          cues: ["Dexamethasone", "Ondansetron", "Droperidol", "TIVA", "multi-modal analgesia"]
+      overall_anchors:
+        below: "Fails to identify PONV risk or provides inappropriate management."
+        meets: "Identifies PONV risk, stratifies, and provides a reasonable management plan."
+        above: "Comprehensive risk assessment with detailed, prioritised multi-modal PONV management."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+    contributes_marks: true
+  gates: []
+
+model_answer:
+  history: "Systematic pre-anaesthetic assessment: PMH (asthma, anxiety, COVID), past anaesthetic history (GA for appendicectomy — significant PONV, Bier's block for Colles), surgical history, medications (Salbutamol, Sertraline, COCP), allergies (Tramadol — severe N&V), family history (specifically asks MH and pseudocholinesterase), social/functional capacity (runs 5–10km), drug history (nil)."
+  examination: "Structured description: general inspection, vitals, BMI, airway assessment (neck ROM, jaw protrusion, TMD 6cm, IIG 5cm, dentition, Mallampati I), cardiovascular (regular, HSDNA, JVPNE), respiratory (BAE, no wheeze)."
+  management: "Identifies high PONV risk — patient factors (female, past PONV, non-smoker, anxiety, young), anaesthetic factors (post-op opioids, volatile). Apfel Score = 4 (high risk). Management: ≥2 anti-emetics (dexamethasone + ondansetron at induction, droperidol at end), TIVA not volatile, multi-modal analgesia sparing opioids (paracetamol, parecoxib)."
+  what_distinguishes_excellent: "Unprompted mention of Apfel Score, naming all 4 criteria, and specifying TIVA over volatile maintenance."
+
+disclaimer: "Educational simulation only. Not clinical advice."

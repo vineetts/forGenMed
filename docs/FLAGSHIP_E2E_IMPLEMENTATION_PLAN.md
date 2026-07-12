@@ -3,6 +3,13 @@
 **Status:** ✅ DELIVERED — all 6 steps built, verified and squash-merged to `main`
 (`da4f9ff`, PR #11, 2026-07-05). Kept as the build record; CR1-BUILD closes at the pre-alpha
 live acceptance walk. <!-- CR4-PLAN | see DECISION_LEDGER CR4 | 2026-07-05 -->
+**Correction (2026-07-11):** this plan's "7-pt"/"PD=1…E=7" scale references (§0, §2.1) describe
+the pre-CR7 model, since confirmed WRONG against the physical mark sheet — the real UWA rubric
+uses two separate scales (a checklist per criterion, a section-quality scale for section_overall).
+This is a scoring-correctness fix, not a re-litigation of this plan's delivered engine/UI work —
+see `CR7_LEDGER_ENTRY.md` / DECISION_LEDGER CR7 for the full correction. The historical narrative
+below is otherwise left as delivered, not rewritten.
+<!-- CR7-PLANNOTE | see DECISION_LEDGER CR7 | 2026-07-11 -->
 **Supersedes:** `docs/V1_IMPLEMENTATION_PLAN.md`
 (the Hx-only build) · **Authoritative inputs:** DECISION_LEDGER (see ledger for live CR status), DESIGN §2/§4/§5,
 CASE_FORMAT, REQUIREMENTS §5, TEST_SPEC (AT-EXAM, AT-STATION-E2E, NT-BYOKEY).

@@ -41,11 +41,13 @@ OVERVIEW §7, not in a phase tag.
 ## 2. Functional Requirements
 
 ### 2.1 Case library (`FR-CASES`)
+<!-- CR6-REQ | see DECISION_LEDGER CR6 | 2026-07-08 -->
 | ID | Requirement | Phase | Status |
 |---|---|---|---|
-| FR-CASES-01 | List available UWA stations with specialty, difficulty, time | MVP | ✅ |
+| FR-CASES-01 | List available UWA stations with specialty, difficulty, time — **11 cases** in MVP scope (the flagship + 10 CR6 follow-ons) | MVP | ✅ |
 | FR-CASES-02 | Free-text search + specialty/difficulty filters | MVP | ✅ |
 | FR-CASES-03 | Open a station from a card | MVP | ✅ |
+| FR-CASES-04 | Show optional year/body-system/provenance badges per case (source-sheet vintage; authentic-UWA vs AI-generated) | MVP | ✅ |
 
 ### 2.2 Station briefing (`FR-BRIEF`)
 | ID | Requirement | Phase | Status |
@@ -83,20 +85,24 @@ OVERVIEW §7, not in a phase tag.
 | FR-EXAM-06 | Examiner cites transcript turns for its judgements | MVP | ✅ |
 
 ### 2.6 UWA rubric model (`FR-RUB`) — *exact, as data*
+<!-- CR7-REQ | see DECISION_LEDGER CR7 | 2026-07-11 -->
+<!-- CR6-REQ | see DECISION_LEDGER CR6 | 2026-07-08 -->
 | ID | Requirement | Phase | Status |
 |---|---|---|---|
-| FR-RUB-01 | Weighted sections (Hx/Ex/PS/Ix/CR/Mx/CS) stored as data (JSONB) | MVP | ✅ |
-| FR-RUB-02 | 7-point per-criterion scale (Partially done→Done→Poor→Below→Meets→Above→Excellent) | MVP | ✅ |
-| FR-RUB-03 | Empathy Score (10%) as a distinct rubric element | MVP | ✅ |
-| FR-RUB-04 | Global Score (0–6, 30%) with descriptors | MVP | ✅ |
+| FR-RUB-01 | Weighted sections (Hx/Ex/Ix/CR/Mx/CS/…) stored as data (JSONB) | MVP | ✅ |
+| FR-RUB-02 | Two independent scales, not one flat ladder: a 3-point per-criterion checklist (Not done→Partially done→Done) and a 6-point section-overall quality scale (Not Attempted→Poor→Below→Meets→Above→Excellent) | MVP | ✅ |
+| FR-RUB-03 | Empathy Score (10%, section-scale) as a distinct rubric element — omitted for no-patient stations | MVP | ✅ |
+| FR-RUB-04 | Global Score with descriptors, on the station's own scale (e.g. 0–6 classic, 1–5 FOSCE); contributes to the weighted total only when the sheet says so | MVP | ✅ |
 | FR-RUB-05 | Must-pass / critical-error gates ("feedback if ≤3") *(engine + 3 ARF gates; gate-content sign-off pre-B2B — BD-3)* | MVP | ✅ |
 | FR-RUB-06 | Rubric specifics live in DATA, never hardcoded in scoring logic | MVP | ✅ |
+| FR-RUB-07 | FOSCE-template stations (CR6) add an Overall Process/Performance component (section-scale, weighted) alongside the sections | MVP | ✅ |
 
 ### 2.7 Scorecard & debrief (`FR-SCORE`)
+<!-- CR7-REQ | see DECISION_LEDGER CR7 | 2026-07-11 -->
 | ID | Requirement | Phase | Status |
 |---|---|---|---|
-| FR-SCORE-01 | Show per-section scores, weighted, with the 7-point mapping | MVP | ✅ |
-| FR-SCORE-02 | Show Empathy + Global scores | MVP | ✅ |
+| FR-SCORE-01 | Show per-section scores, weighted, with the checklist mapping (criteria) and the section-scale mapping (section overall) shown as two DISTINCT legends, not one shared 7-point scale | MVP | ✅ |
+| FR-SCORE-02 | Show Empathy + Global (+ Overall Process/Performance, when the station declares it) scores | MVP | ✅ |
 | FR-SCORE-03 | Show coaching tips + turn-cited feedback | MVP | ✅ |
 | FR-SCORE-04 | Reveal must-pass gate outcomes | MVP | ✅ |
 | FR-SCORE-05 | Model-answer worked-example view on the debrief of a scored attempt (not a browsable library) | MVP | ✅ |

@@ -120,11 +120,18 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
     return;
   }
 
+  // DQ1: no real patient to rate on no-patient stations — the examiner
+  // omits empathy entirely rather than fabricate a mark; labelled
+  // examiner-inferred end-to-end when a patient WAS simulated.
+  const empathy = result.score.empathy ? { ...result.score.empathy, inferred: true } : null;
+  const opPs = result.score.op_ps ?? null;
+
   const total = weightedTotal(
     data.case.rubric,
     result.score.sections,
-    { ...result.score.empathy, inferred: true },
+    empathy,
     result.score.global,
+    opPs,
     ranPhases
   );
 
@@ -149,9 +156,9 @@ async function runExaminerAndPersist(attemptId: string, userId: string) {
       attemptId,
       rawExaminerResponse: rawSansThinking as object,
       sections: result.score.sections,
-      // DQ1: no real patient to rate — labelled examiner-inferred end-to-end.
-      empathy: { ...result.score.empathy, inferred: true },
+      empathy,
       global: result.score.global,
+      opPs,
       topCoaching: result.score.top_coaching,
       gates: scoredGates,
       mustPassFailed: mustPass === null ? null : !mustPass,

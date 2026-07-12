@@ -47,20 +47,33 @@ Each has: ID · the FR it verifies · precondition · steps · pass criteria.
 
 ### AT-EXAM — Examiner scores against UWA rubric, ALL phases
 <!-- CR1-TEST | see DECISION_LEDGER CR1 | 2026-07-01 -->
+<!-- CR7-TEST | see DECISION_LEDGER CR7 | 2026-07-11 -->
 - **Verifies:** FR-EXAM, FR-RUB, FR-SCORE
 - **Steps:** complete the FULL flagship station end-to-end — history, examination-findings
   review, investigation interpretation, management/counselling — then trigger scoring.
 - **Pass:** examiner returns structured `submit_score` covering **every section the case
   declares** (Hx/CR/Mx for Aboriginal Health — not history-only), each with (a) a mark per
-  criterion from {PD,D,P,BE,ME,AE,E}, (b) an **independent** section_overall, (c) a global 0–6
-  (no half marks), (d) empathy (examiner-inferred, labelled), (e) turn citations. Weights match
-  the case data (Hx 60 / CR 10 / Mx 30). Raw response persisted.
+  criterion from the 3-point **checklist** scale `{Not_done, Partially_done, Done}` — NOT the
+  same scale as (b), (b) an **independent** section_overall on the 6-point **section-scale**
+  `{Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent}`,
+  (c) a global score on the station's own scale (no half marks), (d) empathy on the section-scale
+  (examiner-inferred, labelled — omitted for no-patient stations), (e) turn citations. Weights
+  match the case data (Hx 60 / CR 10 / Mx 30). Raw response persisted.
 - **Negative:** a poor transcript (student asks almost nothing) → low marks + must-pass gate flags.
+- **CR6 companion case:** <!-- CR6-TEST | see DECISION_LEDGER CR6 | 2026-07-08 --> the same walk
+  on a FOSCE-template station (`has_op_ps: true`) additionally returns an `op_ps` verdict
+  (section-scale) and a global score that does NOT contribute to the weighted total
+  (`global.contributes_marks: false`) — proving one classic-sheet case and one FOSCE-template
+  case both score correctly end-to-end under the same unified rubric model.
 
 ### AT-RUBRIC-MATH — Weighting integrity
+<!-- CR7-TEST | see DECISION_LEDGER CR7 | 2026-07-11 -->
 - **Verifies:** FR-RUB-01, FR-SCORE-01  *(also a good UNIT test)*
-- **Pass:** section weights for a case sum to 1.0; label→number map is PD=1…E=7; displayed result
-  uses labels + holistic global, never a false-precision %.
+- **Pass:** section weights for a case sum to ≈1.0 (classic: sections alone; FOSCE: sections +
+  op_ps + empathy — global sits outside either sum unless it contributes); checklist label→number
+  map is Not_done=1…Done=3; section-scale label→number map is Not_Attempted=1…Excellent=6 — two
+  SEPARATE maps, never conflated; displayed result uses labels + holistic global, never a
+  false-precision %.
 
 ### AT-MODEL-ANSWER — Worked-example view
 - **Verifies:** FR-SCORE-05 (model-answer view)

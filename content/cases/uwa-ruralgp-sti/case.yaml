@@ -1,0 +1,165 @@
+id: uwa-ruralgp-sti
+title: "STI results and management (gonorrhoea — rural Aboriginal health)"
+specialty: "Rural GP / Sexual Health"
+body_system: "Sexual Health / Infectious Disease"
+difficulty: intermediate
+time_limit_min: 8
+setting: "Rural GP practice, Kimberley, WA"
+interaction: face_to_face
+year: null
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (Rural GP)"
+  authenticity_notes: "Section weights not specified on source sheet (marked as 'weighting %' with blank). ES 10% and GS 30% are explicit. Estimated Hx 25%, CS 35% based on content volume."
+  reviewed_by: ""
+
+station_phases: [Hx, CS]
+
+candidate_instructions: |
+  You are a rural GP working in the Kimberley and your next patient is a 22-year-old Yawuru
+  lady Brooke. She normally sees another GP in the practice, and they ordered an STI test for
+  her last week. She is here today to follow up the results of that test.
+  Your tasks are:
+  • Take a focused history.
+  • Explain the results to Brooke.
+  • Manage Brooke appropriately.
+  If the candidate is male: for the purposes of this examination, you may assume there are no
+  other female doctors in the practice and that Brooke has agreed to have a consult with a male doctor.
+
+patient:
+  persona:
+    name: Brooke
+    role: "22yo Yawuru woman attending GP for STI results"
+    manner: "Quiet, a bit anxious about results; cooperative but needs prompting on sensitive topics"
+  opening_line: "Hi, I'm here to get the results of the test the other doctor did last week."
+  volunteered:
+    - "Here to get results of an STI test from last week"
+  if_asked:
+    reason_for_test: "Got the test because heard people talking about new partner having an infection"
+    partner: "Recently got a new partner in the last 2-3 weeks"
+    partner_status: "Partner denies having any symptoms or signs of an STI, neither went into detail about what that means"
+    previous_sti: "Never had an STI"
+    symptoms_pain: "No pain in pelvis, low abdomen, on urination, or during sex"
+    symptoms_lesions: "No lesions on vulva, no abnormal discharge"
+    symptoms_bleeding: "No spotting or intermenstrual bleeding. Normal periods"
+    symptoms_systemic: "No fevers, no rashes, otherwise well"
+    high_risk: "No sex work, no drug use around sexual interactions"
+    contraception: "Does not use contraception, has never used condoms during sex (no real reason)"
+    sexual_practice: "Penetrative vaginal sex only with current partner"
+    previous_partners: "No sex for ~1 year before this partner. Does not know new partner's sexual history"
+    pregnancy: "Has not been pregnant before"
+  background:
+    pmh: "No past medical history"
+    meds: "No regular medications. No drug allergies"
+    social: "Works as a librarian locally. Lives with two brothers and aunt. Non-smoker, no recreational drugs, non-drinker"
+    preventive: "No previous cervical screens. Not vaccinated for HPV or COVID"
+  never_reveal_unprompted:
+    - "Do NOT volunteer details about contraception use or sexual history unless specifically asked."
+    - "Do NOT name gonorrhoea or any diagnosis."
+
+examiner:
+  findings_release: null
+  questions: []
+
+progression_cards:
+  investigation_results:
+    reveal: when_explaining_results
+    after_phase: Hx
+    content: |
+      Brooke Doe, 17/5/2000, 16 Turnpike Road, The Kimberley.
+      Urine NAAT (7 days ago):
+        Neisseria gonorrhoeae NAAT — POSITIVE
+        Chlamydia trachomatis NAAT — NEGATIVE
+      Cervical swab (7 days ago):
+        Gonococcal culture — pending
+        Chlamydia trachomatis culture — pending
+      No other investigations pending.
+
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
+  sections:
+    - code: Hx
+      label: "History"
+      weight: 0.25
+      criteria:
+        - id: "1.1"
+          label: "Introduces self, washes hands"
+          cues: []
+        - id: "1.2"
+          label: "Identifies why patient was initially tested"
+          cues: []
+        - id: "1.3"
+          label: "Asks about clinical features of an STI (any 3 of: discharge, dysuria, dyspareunia, abdo/pelvic pain, fevers, vulval lesions, PV bleeding)"
+          cues: []
+        - id: "1.4"
+          label: "Sexual history: sex with men/women/both, mode of intercourse (vaginal/oral/anal), recent partner change, previous partners"
+          cues: []
+        - id: "1.5"
+          label: "Asks about condom AND contraception use"
+          cues: []
+        - id: "1.6"
+          label: "PMH, medications, allergies, brief social history"
+          cues: []
+      overall_anchors:
+        below: "Misses any of 1.2, 1.3, 1.4."
+        meets: "Done/partially done all points 1.1-1.6."
+        above: "Done all 1.1-1.6 and/or asks about high-risk sexual behaviour, preventative health."
+    - code: CS
+      label: "Consulting Skills — Results & Management"
+      weight: 0.35
+      criteria:
+        - id: "2.1"
+          label: "Explains gonorrhoea was tested and positive; briefly explains what gonorrhoea is"
+          cues: []
+        - id: "2.2a"
+          label: "Explains notifiable disease — personal info submitted to government, stays confidential"
+          cues: []
+        - id: "2.2b"
+          label: "Explains and recommends treatment: IM Ceftriaxone 500mg + oral Azithromycin 1g (or oral alternative if susceptibility confirmed)"
+          cues: []
+        - id: "2.3"
+          label: "Explains contact tracing (contacts within 3 months), intends to involve Aboriginal Health Workers"
+          cues: []
+        - id: "2.4"
+          label: "Advises no sex for 7 days; provides condoms"
+          cues: []
+        - id: "2.5"
+          label: "Encourages pregnancy test today at the practice"
+          cues: []
+        - id: "2.6"
+          label: "Explains remaining STI panel must be completed (Syphilis, HIV, Hepatitis B, Trichomonas)"
+          cues: []
+        - id: "2.7"
+          label: "Arranges follow up in 1-2 weeks"
+          cues: []
+        - id: "2.8"
+          label: "Encourage HPV and COVID vaccine (at future appointment)"
+          cues: []
+      overall_anchors:
+        below: "Does not treat the patient now. Does not perform contact tracing."
+        meets: "Touches on 2.1-2.4 in some detail. Doses not required. Arranges any follow up."
+        above: "Touches on 6/7 or 7/7 points. Offers contraception counselling or vaccination at another appointment."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+    contributes_marks: true
+  gates:
+    - id: G1
+      description: "No singular critical error for this station"
+      trigger: "N/A"
+
+model_answer:
+  history: "Introduces self. Identifies reason for testing (partner rumoured to have STI). Asks STI symptoms (denies all). Takes sexual history: new partner 2-3 weeks ago, vaginal sex only, no condoms, no contraception. PMH/meds/allergies nil. Social history. Notes no cervical screens, no HPV/COVID vaccines."
+  counselling: "Explains positive gonorrhoea result in plain language. Notifiable disease — confidential reporting. Treatment: IM Ceftriaxone 500mg + oral Azithromycin 1g (single doses). Contact tracing within 3 months — involves Aboriginal Health Workers. No sex for 7 days, provides condoms. Pregnancy test today. Complete remaining STI panel (syphilis, HIV, HepB, trichomonas). Follow up 1-2 weeks. Encourages HPV and COVID vaccination at future visit."
+  what_distinguishes_excellent: "Asks about high-risk sexual behaviour, offers contraception counselling, proactively addresses preventative health (cervical screening, vaccination), and involves Aboriginal Health Workers for culturally appropriate contact tracing."
+
+disclaimer: "Educational simulation only. Not clinical advice."

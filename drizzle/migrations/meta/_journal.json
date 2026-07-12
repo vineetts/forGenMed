@@ -22,6 +22,13 @@
       "when": 1783423627065,
       "tag": "0002_add_scoring_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1783848058356,
+      "tag": "0003_ancient_jetstream",
+      "breakpoints": true
     }
   ]
 }

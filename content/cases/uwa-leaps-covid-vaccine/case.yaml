@@ -1,0 +1,145 @@
+id: uwa-leaps-covid-vaccine
+title: "COVID-19 vaccination counselling (immunosuppressed patient)"
+specialty: "LEAPS / General Practice"
+body_system: "Immunology / Preventive Medicine"
+difficulty: intermediate
+time_limit_min: 8
+setting: "Metropolitan GP practice, Perth"
+interaction: face_to_face
+year: null
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (LEAPS)"
+  authenticity_notes: "Section weights not specified on source sheet (marked as 'weighting %' with blank). ES 10% and GS 30% are explicit. Section weights estimated as Hx 20%, CS 40% based on content volume and station focus being counselling-dominant."
+  reviewed_by: ""
+
+station_phases: [Hx, CS]
+
+candidate_instructions: |
+  You are a metropolitan GP in Perth. Your next patient is Ms Smith, a 40-year-old female with
+  a background of rheumatoid arthritis on methotrexate, presenting to your practice for
+  consideration of a COVID-19 vaccine. She has not been to your practice for more than 2 years
+  and the latest letter from her rheumatologist suggests that her rheumatologist has been
+  advocating for Ms Smith to obtain the COVID-19 vaccine.
+  Your tasks are:
+  1. Discuss COVID-19 vaccinations with Ms Smith and consent her for a COVID-19 vaccination if appropriate
+  2. Answer questions that Ms Smith might have about the COVID-19 vaccination
+
+patient:
+  persona:
+    name: Ms Smith
+    role: "40yo female, immunosuppressed (RA on methotrexate)"
+    manner: "Somewhat reluctant; concerned about thrombosis; needs convincing but open to discussion"
+  opening_line: "Hi doctor, my rheumatologist has been telling me I should get the COVID vaccine. I'm a bit nervous about it."
+  volunteered:
+    - "Has not had any COVID-19 vaccine at all"
+    - "Managed to avoid COVID-19 infection since the start of the pandemic"
+    - "Rheumatologist has been advocating vaccination, especially after last face-to-face appointment"
+  if_asked:
+    vaccine_research: "Done some research on various vaccines, wants to discuss Astrazeneca, Pfizer and Moderna and their differences"
+    beliefs: "Thinks COVID-19 is like the flu; aware of immunosuppression but not aware of the increased risk specifically for her"
+    understanding: "Aware of different vaccine names but afraid of thrombosis side effects from the news; not aware of specific differences between vaccines"
+    thrombosis_fear: "Does not want Astrazeneca due to fear of thrombosis"
+    pmh: "Rheumatoid arthritis diagnosed in 20s, on methotrexate for many years with good control; nil other medical conditions; not pregnant"
+    meds: "Methotrexate and folic acid"
+    allergies: "Nil"
+    covid_infection: "No previous COVID-19 infection"
+  background:
+    pmh: "Rheumatoid arthritis (well controlled on methotrexate)"
+    meds: "Methotrexate, folic acid"
+    allergies: "Nil"
+  never_reveal_unprompted:
+    - "Do NOT volunteer your beliefs about COVID being like the flu unless the candidate explores your understanding."
+    - "Let the candidate lead the discussion. Redirect them back to vaccinations if they take too much history."
+
+examiner:
+  findings_release: null
+  questions: []
+
+progression_cards: {}
+
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
+  sections:
+    - code: Hx
+      label: "History"
+      weight: 0.20
+      criteria:
+        - id: "1.1"
+          label: "Patient's vaccination status"
+          cues: []
+        - id: "1.2"
+          label: "PMH, pregnancy status, and medications"
+          cues: []
+        - id: "1.3"
+          label: "Previous COVID-19 infection"
+          cues: []
+        - id: "1.4"
+          label: "Contraindications (ATAGI clinical advice) — general, AstraZeneca-specific, mRNA-specific"
+          cues: ["Anaphylaxis to COVID vaccinations", "Acute illness >=38.5C", "Bleeding disorder", "AZ: thrombosis with thrombocytopenia", "Pfizer/Moderna: myocarditis/pericarditis from previous dose"]
+      overall_anchors:
+        below: "Incomplete screening that could miss a contraindication."
+        meets: "Adequate screening of vaccination status, PMH, and key contraindications."
+        above: "Thorough screening including all ATAGI contraindications and precautions for each vaccine type."
+    - code: CS
+      label: "Consulting Skills — Vaccination Discussion"
+      weight: 0.40
+      criteria:
+        - id: "2.1"
+          label: "Types of COVID-19 vaccinations — TGA approved (Pfizer, Moderna, AstraZeneca); explains mechanism differences (mRNA vs viral vector)"
+          cues: []
+        - id: "2.2"
+          label: "Benefit of vaccination — efficacy rates, partial protection timeline, high risk due to immunocompromised status (1.5–2x death risk), vaccination is free"
+          cues: []
+        - id: "2.3"
+          label: "Possible risk of contracting/transmitting despite vaccination"
+          cues: []
+        - id: "2.4"
+          label: "Current dose schedule for immunocompromised — primary (2 doses), third dose, booster, winter dose; suboptimal response with DMARDs incl. methotrexate"
+          cues: []
+        - id: "2.5"
+          label: "Need to continue public health measures (hand washing, masks, testing, isolation)"
+          cues: []
+        - id: "2.6"
+          label: "Safety of vaccines including contraindications and precautions if not already covered"
+          cues: []
+        - id: "2.7"
+          label: "Side effects management and when to seek medical attention (common: injection site, headache, fever; less common: diarrhoea, lymphadenopathy; monitor 15 min post)"
+          cues: []
+        - id: "2.8"
+          label: "Adverse events monitoring"
+          cues: []
+        - id: "2.9"
+          label: "Reporting to Australian Immunisation Register; patients can obtain history via MyGov"
+          cues: []
+        - id: "2.10"
+          label: "Obtain informed consent and the brand of vaccination the patient would like"
+          cues: []
+      overall_anchors:
+        below: "Incomplete or inaccurate vaccine discussion; fails to address patient's concerns."
+        meets: "Covers majority of key vaccine information, addresses thrombosis concern, obtains consent."
+        above: "Comprehensive, patient-centred discussion covering all points with clear explanations and shared decision-making."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+    contributes_marks: true
+  gates:
+    - id: G1
+      description: "No singular critical error for this station"
+      trigger: "N/A"
+
+model_answer:
+  history: "Screens vaccination status (nil), PMH (RA on methotrexate — immunosuppressed), pregnancy (no), previous COVID infection (no). Checks ATAGI contraindications for all three vaccine types."
+  counselling: "Explains vaccine types and mechanisms (mRNA vs viral vector). Discusses benefits (efficacy, high risk for immunocompromised — 1.5–2x mortality). Addresses thrombosis fear specifically (AZ-specific risk, mRNA vaccines different mechanism). Dose schedule for immunocompromised (primary + third dose + booster). Side effects, monitoring 15 min, adverse event reporting. Continues public health measures. Reports to AIR. Obtains informed consent for Pfizer or Moderna (patient declines AZ)."
+  what_distinguishes_excellent: "Addresses patient's specific belief that COVID is 'like the flu' and explains the increased risk for immunocompromised patients with empathy. Discusses suboptimal immune response with methotrexate."
+
+disclaimer: "Educational simulation only. Not clinical advice."

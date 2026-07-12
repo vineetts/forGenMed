@@ -24,9 +24,12 @@ DATA):
 | Empathy (ES) | (10% pattern) | ES **10%** (patient-rated) |
 | Global (GS) | present | GS **30%**, "no half marks" |
 
-**7-point scale (consistent):** `PD D P BE ME AE E` =
-Partially done · Done · Poor · Below Expectations · Meets Expectations · Above Expectations ·
-Excellent.
+**Two separate scales (CR7, confirmed against the physical sheet — not one 7-point ladder):**
+a per-criterion **checklist** (`Not_done`/`Partially_done`/`Done`) and an independent
+**section-overall quality** scale (`Poor`/`Below Expectation`/`Meets Expectation`/
+`Above Expectation`/`Excellent`, plus `Not_Attempted` for a section never reached — also used for
+Empathy and, on FOSCE-template sheets, an Overall Process/Performance mark).
+<!-- CR7-DESIGN | see DECISION_LEDGER CR7 | 2026-07-11 -->
 
 **Each criterion** (e.g. "1.2 Systems review") carries bulleted sub-points describing what a
 good answer covers. **Each section** has a holistic "SECTION OVERALL" with Below/Meets/Above
@@ -35,25 +38,36 @@ computed average.
 
 ---
 
-## DESIGN 1 — Rubric schema (UWA 7-point, as DATA)
+## DESIGN 1 — Rubric schema (UWA two-scale model, as DATA)
+<!-- CR7-DESIGN | see DECISION_LEDGER CR7 | 2026-07-11 -->
 
 ### Principle
 UWA specifics live in data (JSONB), never in scoring logic. Adding another university later =
 new data, not new code. MVP is UWA-only (no multi-tenancy), but nothing is hardwired.
 
-### The 7-point scale (fixed enum, with numeric map for analytics)
+### Two separate scales, not one flat ladder (CR7)
+The physical UWA mark sheet uses two visually-distinguished scales, and conflating them (the
+pre-CR7 model) is a scoring-correctness defect, not a cosmetic one:
 ```
-PD=1  D=2  P=3  BE=4  ME=5  AE=6  E=7
+checklist_scale = [Not_done, Partially_done, Done]                                    # per-criterion, "did they do this at all"
+section_scale   = [Not_Attempted, Poor, Below_Expectation, Meets_Expectation,          # section_overall / empathy / op_ps,
+                    Above_Expectation, Excellent]                                       # "how well did they do this section"
 ```
-Stored per criterion as **both**: the label (shown to student) and the number (for math /
-analytics / future examiner-validation). The number is never surfaced as a false-precision
-score to students — UWA marks in labels, so students see labels.
+Stored per criterion/section as **both**: the label (shown to student) and a numeric map
+(`CHECKLIST_TO_NUM`, `SECTION_SCALE_TO_NUM` — for math/analytics/future examiner-validation only).
+The number is never surfaced as a false-precision score to students — UWA marks in labels, so
+students see labels. A case also carries `has_op_ps: boolean` (true for the newer FOSCE-template
+sheets, which add an Overall Process/Performance component and mark Global Score as
+standard-setting-only via `global.contributes_marks: false`) and, when true, an `op_ps` block
+shaped like a section but scored on `section_scale` directly (no criteria).
 
 ### Rubric shape (per station, as JSONB)
 ```jsonc
 {
   "rubric_id": "uwa-abhealth-arf-v1",
-  "scale": ["PD","D","P","BE","ME","AE","E"],      // fixed, but stored so other scales possible
+  "checklist_scale": ["Not_done","Partially_done","Done"],
+  "section_scale": ["Not_Attempted","Poor","Below_Expectation","Meets_Expectation","Above_Expectation","Excellent"],
+  "has_op_ps": false,                                // true for FOSCE-template sheets
   "sections": [
     {
       "code": "Hx",
@@ -67,19 +81,22 @@ score to students — UWA marks in labels, so students see labels.
             "Fever, rash, recent coryzal symptoms",
             "Excludes red flags: decreased alertness, breathing difficulty, pallor, poor feeding"
           ]
+          // sub_items[] optional (FOSCE sheets nest a checklist item under a parent, e.g. "1.2.1")
         }
         // 1.2, 1.3, 1.4 ...
       ],
-      "overall_anchors": {                           // the SECTION OVERALL narrative
+      "overall_anchors": {                           // the SECTION OVERALL narrative — maps onto section_scale
         "below": "Omits key paediatric history: immunisations, milestones, minimal systems review.",
         "meets": "Focused fever/rash history with appropriate systems review and paeds med/social hx.",
         "above": "As 'meets', plus ..."
+        // poor/excellent optional — FOSCE sheets state all 5; classic sheets usually state 3
       }
     }
     // Ex (weight 0.30), Mx (weight 0.30) ... — only the sections THIS case uses
   ],
-  "empathy": { "code": "ES", "weight": 0.10, "rated_by": "patient" },
-  "global":  { "code": "GS", "weight": 0.30, "scale": "0-6", "half_marks": false }
+  "op_ps": null,                                     // present only when has_op_ps: true
+  "empathy": { "code": "ES", "weight": 0.10, "rated_by": "patient" },  // null for no-patient stations
+  "global":  { "code": "GS", "weight": 0.30, "scale": "0-6", "half_marks": false, "contributes_marks": true }
 }
 ```
 
@@ -91,6 +108,8 @@ score to students — UWA marks in labels, so students see labels.
 - **`overall_anchors`** are the examiner's holistic guide — critical for DESIGN 2.
 - **ES rated_by=patient, GS 0–6/no-half-marks** modelled explicitly because they behave
   differently from criteria.
+- **`global.contributes_marks`** because classic sheets' GS adds to the weighted total but FOSCE
+  sheets' GS (1–5) is a standard-setting judgement only and must never be summed in.
 
 ---
 
@@ -115,6 +134,10 @@ holistic global and the criteria-average is signal, not error.
 - **Citations:** every criterion judgement references transcript turn number(s).
 
 ### `submit_score` tool schema (shape)
+<!-- CR7-DESIGN | see DECISION_LEDGER CR7 | 2026-07-11 -->
+Per-criterion `mark` draws from `checklist_scale`; `section_overall`/`empathy`/`op_ps` `mark` draws
+from `section_scale` — these are **different enums**, never interchangeable. Mixing them (one
+7-point ladder driving both) was the pre-CR7 defect.
 ```jsonc
 {
   "sections": [
@@ -123,20 +146,21 @@ holistic global and the criteria-average is signal, not error.
       "criteria": [
         {
           "id": "1.1",
-          "mark": "ME",                     // one of the 7 labels
+          "mark": "Partially_done",          // checklist_scale — did they do this, at all
           "evidence_turns": [3,5,9],        // where in the transcript
           "missed": ["Did not exclude red-flag features of an unwell child"],
           "comment": "Covered fever and rash onset well; omitted safety-net symptoms."
         }
       ],
-      "section_overall": {                  // INDEPENDENT holistic, not an average
-        "mark": "ME",
+      "section_overall": {                  // INDEPENDENT holistic, not an average — section_scale
+        "mark": "Meets_Expectation",
         "rationale": "Focused history; systems review slightly thin."
       }
     }
   ],
-  "empathy": { "mark": "AE", "rationale": "Warm, used mother's name, checked understanding." },
-  "global": {                               // 0–6, no half marks, independent impression
+  "empathy": { "mark": "Above_Expectation", "rationale": "Warm, used mother's name, checked understanding." },  // section_scale; omitted entirely for no-patient stations
+  "op_ps": { "mark": "Meets_Expectation", "rationale": "Safe, organised approach throughout." },  // section_scale; present only when rubric.has_op_ps
+  "global": {                               // this station's own scale (e.g. 0–6 or 1–5), no half marks, independent impression
     "score": 4,
     "rationale": "Safe, systematic, patient-centred; missed some ARF-specific systems review."
   },
@@ -151,15 +175,16 @@ holistic global and the criteria-average is signal, not error.
 ```
 
 ### Prompt structure (cache-friendly)
-Stable prefix (cached): examiner role, the 7-point scale meaning, how to mark holistically vs
-per-criterion, citation rules, output contract. Variable suffix: this rubric JSON + this
-transcript. → keeps Sonnet cost down via prompt caching.
+Stable prefix (cached): examiner role, **both scales' meanings and when to use which** (CR7),
+how to mark holistically vs per-criterion, citation rules, output contract. Variable suffix: this
+rubric JSON + this transcript. → keeps Sonnet cost down via prompt caching.
 
 ### Scoring math (done in code, NOT by the model)
-- Section % = map(marks)→numbers, but the *displayed* section result is the examiner's
-  holistic `section_overall`, with the criteria shown beneath.
-- Weighted total = Σ(section holistic → number × weight) + ES + GS contributions, per the
-  rubric weights. **Used for analytics/trend; students see labels + global, not a single %.**
+- Section % = map(marks)→numbers via `SECTION_SCALE_TO_NUM`, but the *displayed* section result
+  is the examiner's holistic `section_overall`, with the checklist criteria shown beneath.
+- Weighted total = Σ(section holistic → number × weight) + ES + op_ps (if declared) + GS (only if
+  `global.contributes_marks`) contributions, per the rubric weights. **Used for analytics/trend;
+  students see labels + global, not a single %.**
 
 ---
 
@@ -174,11 +199,12 @@ prove examiner quality. Server-side (Neon Postgres, Drizzle).
 users            id, email, role(student|admin), created_at
                  (MVP: allowlist by email)
 
-cases            id, slug, title, specialty, difficulty,
-                 candidate_instructions, patient_script(JSONB),
+cases            id, slug, title, specialty, body_system, difficulty, year,
+                 candidate_instructions, patient_script(JSONB, nullable),
                  examiner_script(JSONB), progression_cards(JSONB),
                  rubric(JSONB)  ← the DESIGN-1 shape
                  station_phases(text[])  ← e.g. ['Hx','Mx'] or ['Hx','Ex','Mx']
+                 provenance(JSONB)  ← {type, source, authenticity_notes, reviewed_by} (CR6)
 
 attempts         id, user_id, case_id, status(active|scored|abandoned),
                  current_phase, started_at, ended_at
@@ -199,9 +225,14 @@ score_feedback   id, score_id, user_id, rating(fair|unfair),
 ```
 
 ### Notes
+<!-- CR6-DESIGN | see DECISION_LEDGER CR6 | 2026-07-08 -->
 - `station_phases` on the case drives DESIGN 4 — a case declares which phases it has (Aboriginal
   Health = Hx+Mx; ENT = Hx+Ex+Mx).
 - `rubric` is per-case JSONB → the "as data" decision, concretely.
+- `body_system`/`year`/`provenance` (CR6) are authoring/display metadata, not scoring inputs —
+  they drive the case browser's filters/badges and the authorship audit trail.
+- `patient_script` is nullable (CR6): a small number of stations (examiner-roleplay-as-registrar)
+  have no simulated patient at all — those score no Empathy either.
 - No `tenant_id` yet (MVP UWA-only) — but nothing blocks adding it later.
 
 ---
@@ -285,8 +316,8 @@ practice; recorded here, not in OVERVIEW/ROADMAP.
 - **Reuse if sound:** streaming patient endpoint, Clerk wiring, Drizzle setup, mock-mode seams,
   deploy scripts.
 - **Re-examine / likely rebuild:** the rubric modelling (POC almost certainly did not model the
-  real UWA 7-point/weighted/holistic structure), the examiner tool schema (must match DESIGN 2),
-  the data model (must match DESIGN 3).
+  real UWA checklist/section-scale/weighted/holistic structure — CR7), the examiner tool schema
+  (must match DESIGN 2), the data model (must match DESIGN 3).
 - **Correct:** the POC's pan-Australian positioning ("USyd, Monash…") → UWA-first.
 
 ### Deferred (do not build now)
@@ -302,5 +333,7 @@ group role-play · multi-tenancy · payments · progress dashboards. See OVERVIE
 - **DQ2** — Sync vs async examiner scoring (batch = 50% cheaper but ~30–60s wait).
   **✔ resolved (BD-4)** — one sync end-of-station call; revisit if NFR-COST-03 fails.
   Serverless duration strategy in BD-30.
-- **DQ3** — Global Score is 0–6 (UWA) but examples also show a 7-point criterion scale; keep GS
-  as its own 0–6 field (already in DESIGN 1). ✔ resolved.
+- **DQ3** — Global Score is 0–6 (classic sheets) but examples also show a per-criterion scale;
+  keep GS as its own field with an explicit `scale` string (already in DESIGN 1) — CR7 later
+  confirmed the per-criterion scale is a separate 3-point checklist, not GS's own scale, and that
+  FOSCE sheets use a different GS range (1–5, non-contributing). ✔ resolved.

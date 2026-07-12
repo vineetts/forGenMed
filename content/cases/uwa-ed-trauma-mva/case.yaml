@@ -1,0 +1,202 @@
+id: uwa-ed-trauma-mva
+title: "Major trauma — MVA (splenic injury + C-spine fracture)"
+specialty: "Emergency Medicine"
+body_system: "Emergency / Trauma"
+difficulty: hard
+time_limit_min: 8
+setting: "Sir Charles Gairdner Hospital ED"
+interaction: face_to_face
+year: null
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (ED)"
+  authenticity_notes: "ED rubric uses a different format — two large sections (Section 1: History+Assessment, Section 2: Investigations+Impression, Section 3: Management) without explicit percentage weights per section. Weights estimated as Hx+Ex 35%, Ix 30%, Mx 25% based on content. Multiple imaging investigations (CT spine, CT abdomen, CXR, eFAST). GS present but weight not explicit — using standard 30%."
+  reviewed_by: ""
+
+station_phases: [Hx, Ex, Ix, Mx]
+
+candidate_instructions: |
+  You are a RMO working at Sir Charles Gairdner Hospital.
+  Your next patient is Ryan Tilling (23M) who presents after an MVA.
+  You receive the following handover from the Paramedics:
+  Ryan Tilling (23M) was involved in a high-speed car vs. tree MVA at 80km/h, driver. Airbags
+  deployed, seatbelt worn, no other occupants. Self-extricated, walked without assistance.
+  GCS 15 and haemodynamically stable on initial SJA assessment.
+  Given: Fentanyl 125mcg and Ondansetron 4mg at scene, nil fluids. C-spine precautions placed.
+  You are required to:
+  • Perform a focused history on Ryan.
+  • Discuss your approach to primary and secondary survey (you will be given findings).
+  • Discuss your investigation pathway (you will be given results).
+  • Discuss your management plan with Ryan.
+
+patient:
+  persona:
+    name: Ryan Tilling
+    role: "23yo male, post-MVA, in C-spine precautions"
+    manner: "Young, slightly confused (GCS 13 on assessment), in pain especially abdomen and right chest/shoulder, cooperative"
+  opening_line: "Hi doc, I crashed my car into a tree. I'm in a fair bit of pain."
+  volunteered:
+    - "Was driving, hit a tree in the rain"
+    - "Pain in abdomen and right chest/shoulder — quite significant"
+    - "Mild neck pain"
+  if_asked:
+    pre_crash: "No preceding syncopal or seizure-like symptoms; was not intoxicated; was wearing seatbelt"
+    crash_details: "Lost control due to rain, hit tree front-on at ~60-80km/h, airbags deployed, no rollover"
+    loc: "No loss of consciousness; able to recall entire event; self-extricated"
+    head: "Recalls head strike and whiplash; no current headache, no N&V, no vision changes since accident"
+    ample: "No allergies, no medications, no PMH, last ate 6 hours ago, drank 2 hours ago"
+    other_pain: "Pain over the neck — mild"
+    systems: "All other questions answered in the negative"
+  background:
+    pmh: "Nil"
+    meds: "Nil"
+    allergies: "Nil"
+  never_reveal_unprompted:
+    - "Do NOT suggest any diagnosis."
+    - "Do NOT volunteer abdominal distension or severity — answer only what's asked."
+
+examiner:
+  findings_release: during_examination
+  questions:
+    - q: "Describe your approach to a primary survey"
+      phase: Ex
+      model:
+        - "DR ABCDE format"
+        - "Airway (patent), Breathing (equal air entry, normal effort), Cardiovascular (cap refill >2s, dry mucous membranes), Disability (GCS 13, BSL 4.0, PEARL), Exposure (36.8°C)"
+    - q: "Describe your secondary survey approach"
+      phase: Ex
+      model:
+        - "GCS, lacerations/swelling/ecchymosis/abrasions, tenderness/deformity/fracture"
+        - "Targets thorax, abdomen, pelvis, long bones for bleeding"
+        - "Neurology (power, sensation, reflexes, cranial nerves, pupillary reflex)"
+        - "Pulses, haemotympany, otorrhoea, rhinorrhoea"
+        - "Log-roll, assess C/T/L spine tenderness"
+    - q: "What investigations would you request?"
+      phase: Ix
+      model:
+        - "Bloods: FBC, UEC, LFTs, Lipase, Troponin, Coagulation, Cross Match"
+        - "Imaging: eFAST, CXR, Abdo XR"
+        - "CT: Head, C-spine, Chest/Abdo/Pelvis with contrast"
+    - q: "Interpret these investigations and outline your management"
+      phase: Mx
+      model:
+        - "eFAST: large volume free intra-abdominal fluid"
+        - "CT C-spine: avulsion fracture-dislocation at C5/C6 with soft tissue swelling"
+        - "CT Abdomen: splenic injury/trauma"
+        - "CXR: fracture middle third right clavicle"
+        - "Impression: splenic injury → haemodynamic instability; C5-C6 fracture-dislocation; right clavicle fracture"
+        - "Management: resuscitation (A-E), massive transfusion protocol (PRBC:FFP:Cryo 1:1:1), analgesia + antiemetics, oxygen PRN, prepare for emergency laparotomy, maintain C-spine (discuss with anaesthetics re intubation issues), discuss with ortho re clavicle"
+
+progression_cards:
+  primary_survey:
+    reveal: after_primary_described
+    # Engine fires cards at phase BOUNDARIES only (no mid-phase reveal yet —
+    # BD-42 follow-up); primary+secondary survey findings both land together
+    # entering Ex, rather than progressively as each is described.
+    after_phase: Hx
+    content: |
+      GCS: 13 (slightly confused, slow to open eyes)
+      Vitals: HR 140, BP 80/60, RR 26, SpO2 98% RA, Temp 36.8°C
+      Airway: Patent
+      Breathing: Equal air entry, nil wheeze/crackles, trachea midline, effort normal
+      Cardiovascular: Cap refill >2s, JVPNE, dry mucous membranes, HSDNA
+      Disability: BSL 4.0, PEARL
+      Exposure: 36.8°C
+  secondary_survey:
+    reveal: after_secondary_described
+    after_phase: Hx
+    content: |
+      Tenderness over right clavicle and right upper chest.
+      Mild abrasions and lacerations over left arm.
+      Distended abdomen, tenderness over left upper quadrant.
+      Mild tenderness over cervical spine.
+      Positive seatbelt sign.
+      Nil focal neurology.
+      Nil haemotympany, otorrhoea or rhinorrhoea.
+      Nil pelvic instability, nil long-bone fracture.
+  investigations:
+    reveal: after_investigations_requested
+    after_phase: Ix
+    content: |
+      Laboratory investigations: pending.
+      CT Head: pending.
+      eFAST: large volume free intra-abdominal fluid.
+    images:
+      - path: "images/ct-cspine.jpeg"
+        label: "CT C-spine"
+      - path: "images/ct-abdomen.jpeg"
+        label: "CT Abdomen with contrast"
+      - path: "images/cxr.jpeg"
+        label: "Chest X-ray"
+
+rubric:
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
+  sections:
+    - code: Hx
+      label: "History and Assessment"
+      weight: 0.35
+      criteria:
+        - id: "1.1a"
+          label: "History: pertinent pre-crash, crash and post-crash features (syncope/LoC, head strike, seatbelt, speed, extrication)"
+          cues: []
+        - id: "1.1b"
+          label: "Brief AMPLE history"
+          cues: []
+        - id: "1.1c"
+          label: "Adequate primary assessment approach (DR ABCDE)"
+          cues: []
+        - id: "1.1d"
+          label: "Reasonable secondary survey approach (GCS, lacerations, tenderness, thorax/abdomen/pelvis/long bones, neurology, log-roll, spine)"
+          cues: []
+      overall_anchors:
+        below: "Disorganised, misses key trauma history elements or primary/secondary survey components."
+        meets: "Systematic trauma history + adequate primary and secondary survey."
+        above: "Thorough, structured approach with all elements covered fluently."
+    - code: Ix
+      label: "Investigations and Impression"
+      weight: 0.30
+      criteria:
+        - id: "2.1a"
+          label: "Appropriate investigations: bloods (FBC, UEC, LFTs, Lipase, Troponin, Coag, Cross Match), eFAST, CXR, CT Head/C-spine/Chest/Abdo/Pelvis"
+          cues: []
+        - id: "2.1b"
+          label: "Interpretation: eFAST (intra-abdominal free fluid), CT C-spine (C5/C6 fracture-dislocation), CT Abdo (splenic injury), CXR (clavicle fracture)"
+          cues: []
+      overall_anchors:
+        below: "Incomplete investigations or major misinterpretation."
+        meets: "Requests key investigations; correctly identifies major findings."
+        above: "Complete investigation panel; systematic interpretation of all findings with clinical correlation."
+    - code: Mx
+      label: "Management"
+      weight: 0.25
+      criteria:
+        - id: "3.1"
+          label: "Disposition (theatre), referral (trauma surgery), resuscitation (A-E), massive transfusion protocol (1:1:1), analgesia/antiemetics, O2 PRN, emergency laparotomy, C-spine management (anaesthetics), ortho for clavicle"
+          cues: []
+      overall_anchors:
+        below: "Misses critical management steps (e.g. fails to activate MTP or prepare for laparotomy)."
+        meets: "Covers resuscitation, MTP, laparotomy preparation, C-spine management, and referrals."
+        above: "Comprehensive prioritised management plan with all elements addressed in correct order of priority."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+    contributes_marks: true
+  gates: []
+
+model_answer:
+  history: "Pertinent trauma history: pre-crash (no syncope, not intoxicated, seatbelt), crash (80km/h, front-on into tree, rain, airbags, no rollover), post-crash (self-extricated, head strike + whiplash, no current headache/N&V/vision changes, abdo + R chest/shoulder pain, mild neck pain). AMPLE: nil allergies, meds, PMH; ate 6h ago, drank 2h."
+  assessment: "Primary survey DR ABCDE: recognises GCS 13, haemodynamic instability (HR 140, BP 80/60), cap refill >2s. Secondary: R clavicle tenderness, L arm abrasions, distended tender LUQ, positive seatbelt sign, mild C-spine tenderness, nil focal neurology."
+  investigation: "Requests full panel. Interprets: eFAST (free fluid = abdominal bleed), CT C-spine (C5/C6 fracture-dislocation), CT Abdo (splenic injury), CXR (R clavicle fracture)."
+  management: "Prioritised: resuscitate (A-E), activate MTP (1:1:1), analgesia + antiemetics, O2 PRN, prepare emergency laparotomy (haemodynamically unstable), maintain C-spine (discuss anaesthetics re intubation), ortho for clavicle fracture. Disposition: theatre, trauma surgery referral."
+  what_distinguishes_excellent: "Prioritising management in correct order of urgency. Recognising haemodynamic instability drives the need for emergency laparotomy over C-spine management."
+
+disclaimer: "Educational simulation only. Not clinical advice."
