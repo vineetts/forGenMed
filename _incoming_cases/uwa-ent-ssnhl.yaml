@@ -1,0 +1,174 @@
+id: uwa-ent-ssnhl
+title: "Sudden sensorineural hearing loss (telehealth)"
+specialty: "ENT / Rural Medicine"
+body_system: "ENT"
+difficulty: intermediate
+time_limit_min: 8
+setting: "Rural GP clinic — phone call to remote nursing post (Warrakuna)"
+interaction: telehealth
+year: null  # no year on source sheet
+rubric_format: classic-7pt
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (ENT)"
+  authenticity_notes: "Rubric weights and criteria transcribed verbatim. Section 3 (MS) weight not stated on sheet — estimated at 20% to sum with Hx 40% + Ex 30% = 90% before ES+GS."
+  reviewed_by: ""
+
+station_phases: [Hx, Ex, Mx]
+
+candidate_instructions: |
+  You are a Rural GP receiving a phone call from a remote nursing post in Warrakuna. The nurse
+  is concerned that the patient, Bill, a 36 yo Male, has had a ringing in his ear for the past
+  12 hours. The nurse, James, is able to perform any examinations you wish.
+  Your tasks are:
+  1. Take a selective history from Bill, the patient.
+  2. Tell James which physical examinations you would like, answering his questions as asked.
+  3. Explain your findings and next steps to both Bill and James, answering questions along the way.
+  Please note that although the examiner and patient will be in the room, this station is to be
+  treated as a Telehealth consult.
+
+patient:
+  persona:
+    name: Bill
+    role: "36yo male patient at a remote nursing post"
+    manner: "Straightforward, slightly worried; plain language"
+  opening_line: "Hi doc, I've got this ringing in my right ear that started suddenly this morning."
+  volunteered:
+    - "Ringing started today, suddenly this morning"
+  if_asked:
+    fullness: "Ear feels full"
+    laterality: "In right ear only"
+    pattern: "Constant"
+    noise_exposure: "No recent loud noises or parties"
+    trauma: "No head trauma"
+    balance: "Good balance, no vertigo"
+    hearing: "Things are quieter out of right ear"
+    first_time: "First time this has happened"
+    ear_history: "No history of other ear issues"
+    facial: "No facial droop"
+    ototoxic: "No recent gentamicin or ototoxic drugs"
+    discharge: "No ear discharge, no ear wax"
+  background:
+    pmh: "None, otherwise fit and well"
+    meds: "Nil medications"
+    allergies: "Nil allergies"
+    social: "Police officer in town; non-smoker; drinks socially when in Perth"
+  never_reveal_unprompted:
+    - "Do NOT name any diagnosis."
+    - "Do NOT suggest SSNHL or any medical term."
+  patient_questions:
+    - "What is wrong with my ear? Is it serious? Is my hearing loss permanent?"
+    - "Will I need surgery?"
+    - "I heard that steroid medications aren't very good for you, are you sure I need them?"
+
+examiner:
+  findings_release: after_history
+  nurse_role: |
+    The nurse (James) communicates examination findings. He does not know how to do tuning fork
+    tests and asks the candidate to guide him. He knows what the mastoid is. He asks "which
+    tuning fork should I use?" and "what does that mean?" after each test.
+  questions:
+    - q: "What is the diagnosis and management?"
+      phase: Mx
+      model:
+        - "Sudden sensorineural hearing loss (SSNHL)"
+        - "High dose steroids (prednisolone 1mg/kg)"
+        - "Urgent ENT referral, MRI and audiometry"
+        - "Discuss prognosis with patient"
+        - "Consider rural context — transfer to Perth, time off work"
+
+progression_cards:
+  examination_findings:
+    reveal: after_history
+    content: |
+      Otoscopy: Both ears — no wax, shiny intact ear drum. No rash in ear canal (only if asked).
+      Facial nerve: Intact, no facial droop.
+      Cranial nerves: Normal except reduced hearing on right side.
+      Weber (tuning fork on middle of head): Lateralises to LEFT ear.
+      Rinne: Air conduction > Bone conduction bilaterally (Right and Left).
+
+rubric:
+  scale: [PD, D, P, BE, ME, AE, E]
+  sections:
+    - code: Hx
+      label: "History"
+      weight: 0.40
+      criteria:
+        - id: "1.1"
+          label: "Begins telehealth appropriately, identifying people in the room and ensuring confidentiality"
+          cues: []
+        - id: "1.2"
+          label: "Thorough HPC — onset, character, associated symptoms (hearing loss, aural fullness, balance)"
+          cues: ["Onset", "Character", "Associated symptoms", "hearing loss", "aural fullness", "balance"]
+        - id: "1.3"
+          label: "Identifies pertinent negatives"
+          cues: ["Ototoxic drugs", "Facial droop", "Head trauma", "Vertigo", "Otorrhoea"]
+        - id: "1.4"
+          label: "Completes history with PMHx, SHx, Medications and Allergies"
+          cues: []
+      overall_anchors:
+        below: "Incomplete history such that could miss the diagnoses or differential. Or poor communication."
+        meets: "Nearly complete history."
+        above: "Complete history."
+    - code: Ex
+      label: "Examination"
+      weight: 0.30
+      criteria:
+        - id: "2.1"
+          label: "Asks for otoscopic examination"
+          cues: []
+        - id: "2.2"
+          label: "Asks for a basic hearing assessment comparing Left and Right ear"
+          cues: []
+        - id: "2.3"
+          label: "Describes the Rinne and Weber test accurately and clearly"
+          cues: []
+        - id: "2.4"
+          label: "Interprets the results of Rinne and Weber correctly"
+          cues: []
+      overall_anchors:
+        below: ""
+        meets: ""
+        above: ""
+    - code: Mx
+      label: "Management & next steps"
+      weight: 0.20
+      criteria:
+        - id: "3.1"
+          label: "Accurately recognises this as SSNHL"
+          cues: []
+        - id: "3.2"
+          label: "Discusses the need for high dose steroids (1mg/kg)"
+          cues: []
+        - id: "3.3"
+          label: "Discusses further workup urgently — ENT appointment, MRI and Audiometry"
+          cues: []
+        - id: "3.4"
+          label: "Discusses prognosis of SSNHL and differentials with patient"
+          cues: []
+      overall_anchors:
+        below: "Inaccurate diagnosis or inconsistent with interpreted exam findings. Dangerous management plan."
+        meets: "Recognises the above."
+        above: "Recognises the above and discusses in context of patient being in Warrakuna (transfer to Perth, time off work, importance of MRI etc)."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+  gates:
+    - id: G1
+      description: "Omitting high dose steroids and not further investigating the SSNHL"
+      trigger: "Feedback if score is 3 or less."
+
+model_answer:
+  history: "Opens telehealth appropriately. Thorough HPC: sudden onset tinnitus, right ear, constant, associated aural fullness and hearing loss. Screens pertinent negatives: no ototoxic drugs, no facial droop, no head trauma, no vertigo, no otorrhoea. Completes with PMHx, meds, allergies, SHx."
+  examination: "Requests otoscopy (NAD), basic hearing assessment (reduced right), guides nurse through Rinne and Weber — interprets Weber lateralising to left + bilateral AC>BC as sensorineural hearing loss on the right."
+  management: "Diagnoses SSNHL. Prescribes high dose steroids (1mg/kg prednisolone). Arranges urgent ENT, MRI, audiometry. Discusses prognosis and rural context (transfer to Perth)."
+  what_distinguishes_excellent: "Contextualises management to remote setting — transfer logistics, time off work, importance of urgent MRI."
+
+disclaimer: "Educational simulation only. Not clinical advice."

@@ -1,0 +1,195 @@
+id: uwa-oncology-mscc
+title: "Back pain in colorectal cancer survivor (MSCC)"
+specialty: "Oncology / Emergency Medicine"
+body_system: "Oncology / MSK"
+difficulty: intermediate
+time_limit_min: 8
+setting: "Royal Perth Hospital ED"
+interaction: face_to_face
+year: null
+rubric_format: classic-7pt
+
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (Oncology)"
+  authenticity_notes: "Rubric weights transcribed verbatim (Hx 25%, CR 5%, Ix 10%, Mx 20%). Imaging investigation present — MRI thoracic spine showing MSCC."
+  reviewed_by: ""
+
+station_phases: [Hx, CR, Ix, Mx]
+
+candidate_instructions: |
+  You are an Intern at Royal Perth Hospital ED.
+  Your next patient is Charlie, a 56 year old male/female who has presented with back pain.
+  You review a previous discharge summary from 2018:
+  PMH: Hypertension, GORD, Osteopenia, Stage III colorectal cancer (diagnosed 2017, managed with
+  high anterior resection and adjuvant chemotherapy FOLFOX6 x12 cycles).
+  Medications: Ramipril, Pantoprazole PRN, Calcium supplements, Cholecalciferol.
+  Your tasks are:
+  1. Take a focused history
+  2. Provide 3 differential diagnoses
+  3. Review an investigation
+  4. Outline your management
+
+patient:
+  persona:
+    name: Charlie
+    role: "56yo male/female, stoic but in pain"
+    manner: "Grimaces in pain throughout; stoic; answers only what's asked specifically"
+  opening_line: "I have this pain in my back."
+  volunteered:
+    - "Pain in the back"
+  if_asked:
+    site: "Upper back, right in the middle (thoracic spinous process)"
+    onset: "Came on about 4 weeks ago, can't think of any triggers, no trauma"
+    character: "Dull and constant, sometimes a sharp twinge on movement"
+    radiation: "Occasional bilateral pains shooting from back around to front"
+    associated_weakness: "Worsening bilateral leg weakness despite all the walking"
+    associated_sensation: "Wondering whether also losing some sensation in legs too"
+    weight_loss: "Lost about 6kg in the last month — maybe due to walking every day"
+    fevers: "No fevers, sweats, shakes, rigors"
+    timing: "Getting slowly worse over 4 weeks, unbearable now, wife/husband made me come in"
+    exacerbating: "Moving and lying flat. And coughing/straining"
+    relieving: "Nothing, tried Panadol/Nurofen — no relief"
+    severity: "8/10"
+    cancer_history: "Picked up on colonoscopy after FOBT at 50, had surgery 2017 (high anterior resection), completed chemo, followed up for a few years with colonoscopy, probably due for one"
+    ivdu: "No"
+    steroids: "No"
+    systems: "Nil other symptoms"
+    social: "Non-smoker, no alcohol, no drugs, lives with partner, independent, walks every day, no family history, no allergies"
+  background:
+    pmh: "Hypertension, GORD, Osteopenia, Stage III CRC (2017)"
+    meds: "Ramipril, Pantoprazole PRN, Calcium, Cholecalciferol"
+    allergies: "Nil"
+  never_reveal_unprompted:
+    - "Do NOT name any diagnosis."
+    - "Do NOT volunteer weight loss, leg weakness, or sensory changes unless specifically asked."
+    - "If candidate asks 'any other symptoms?' reply with 'what do you mean?'"
+
+examiner:
+  findings_release: after_differentials
+  questions:
+    - q: "Provide 3 differential diagnoses"
+      phase: CR
+      model: ["Malignant spinal cord compression (MSCC — most likely)", "Osteoporotic/pathological fracture", "Musculoskeletal pain", "Infection/discitis"]
+    - q: "Review the investigation (MRI thoracic spine)"
+      phase: Ix
+      model:
+        - "Structured approach: demographics, modality (MRI), plane (sagittal), location (thoracic spine)"
+        - "Mass with compromise of the spinal cord"
+        - "Likely diagnosis: malignant spinal cord compression"
+    - q: "Outline your management"
+      phase: Mx
+      model:
+        - "Symptomatic relief: WHO analgesia ladder"
+        - "Recognise oncological emergency, escalate/consult senior in ED"
+        - "Referral to radiation oncology and neurosurgery for decompression"
+        - "Medical management: dexamethasone"
+        - "Explain to patient/family, breaking bad news considerations"
+
+progression_cards:
+  examination_findings:
+    reveal: after_differentials
+    content: |
+      Charlie. DOB: 14/02/66. UMRN: A1234567. 13/08/22 at 1432.
+      (MRI thoracic spine image showing mass with spinal cord compromise)
+    image: "images/mri-thoracic-mscc.jpeg"
+
+rubric:
+  scale: [PD, D, P, BE, ME, AE, E]
+  sections:
+    - code: Hx
+      label: "History"
+      weight: 0.25
+      criteria:
+        - id: "1.1"
+          label: "Structured history with appropriate introduction"
+          cues: []
+        - id: "1.2"
+          label: "SOCRATES for back pain"
+          cues: []
+        - id: "1.3"
+          label: "Red flags of back pain (TUNA FISH)"
+          cues: ["Trauma", "Unexplained weight loss", "Neurology", "Age >50", "Fever", "IVDU", "Steroid use", "History of cancer"]
+        - id: "1.4"
+          label: "Shows consideration of differential diagnosis including sinister causes (infection, fractures, AAA, malignant SCC, cauda equina)"
+          cues: []
+      overall_anchors:
+        below: "Disorganised history, fails to exclude serious causes of back pain."
+        meets: "Adequately organised, asks relevant questions, considers some causes, excludes main serious causes."
+        above: "Organised and systematic, empathetic, asks all relevant questions, considers all serious causes."
+    - code: CR
+      label: "Clinical Reasoning"
+      weight: 0.05
+      criteria:
+        - id: "2.1"
+          label: "Includes diagnosis of malignant spinal cord compression"
+          cues: []
+        - id: "2.2"
+          label: "Considers two reasonable alternate causes (fracture/osteoporotic fracture, MSK pain etc)"
+          cues: []
+      overall_anchors:
+        below: "Fails to give 3 diagnoses or omits MSCC."
+        meets: "Gives 2 reasonable diagnoses including MSCC."
+        above: "Gives 3 reasonable diagnoses including MSCC as most likely, plus atraumatic osteoporotic fracture (given PMH)."
+    - code: Ix
+      label: "Investigation Interpretation"
+      weight: 0.10
+      criteria:
+        - id: "3.1"
+          label: "Structured approach to imaging (demographics, modality MRI, plane sagittal, location thoracic)"
+          cues: []
+        - id: "3.2"
+          label: "Correctly identifies mass with spinal cord compromise — likely MSCC"
+          cues: []
+      overall_anchors:
+        below: "Unable to comment on image or abnormality."
+        meets: "Comments on image and abnormality but may lack structure or finesse."
+        above: "Systematic approach to interpretation, concluding with most likely diagnosis without prompting."
+    - code: Mx
+      label: "Management"
+      weight: 0.20
+      criteria:
+        - id: "4.1"
+          label: "Symptomatic relief; WHO analgesia ladder"
+          cues: []
+        - id: "4.2"
+          label: "Recognises oncological emergency, escalates/consults senior in ED"
+          cues: []
+        - id: "4.3"
+          label: "Referral to radiation oncology and neurosurgery for decompression"
+          cues: []
+        - id: "4.4"
+          label: "Medical management: dexamethasone"
+          cues: []
+        - id: "4.5"
+          label: "Explains to patient/family, considers breaking bad news"
+          cues: []
+      overall_anchors:
+        below: "Missing a critical management step (fails to refer or misses key component) and does not consult senior."
+        meets: "Analgesia, escalation, radiation oncology, neurosurgery and dexamethasone."
+        above: "All above comprehensively. Additionally considers pre-operative workup, admission/bed booking, further investigation of primary tumour, explains results to patient."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: 0.30
+    scale: "0-6"
+    half_marks: false
+  gates:
+    - id: G1
+      description: "Fails to identify red flags (previous cancer, weight loss) in history — would miss serious diagnosis and not order imaging"
+      trigger: "Consider global score of 3."
+    - id: G2
+      description: "Misses any important component of management AND fails to escalate/consult a senior"
+      trigger: "Consider global score of 3."
+
+model_answer:
+  history: "Structured intro. SOCRATES for back pain: thoracic, 4 weeks, dull/constant, bilateral radiation, worse on movement/lying flat/coughing. Red flags (TUNA FISH): unexplained 6kg weight loss, bilateral leg weakness + sensory changes, age >50, history of Stage III CRC. No trauma, fever, IVDU, steroids."
+  reasoning: "MSCC most likely given CRC history + red flags. Differentials: pathological/osteoporotic fracture (osteopenia), MSK pain."
+  investigation: "Systematic MRI interpretation: sagittal thoracic spine, mass with spinal cord compromise consistent with metastatic MSCC."
+  management: "Oncological emergency: escalate to senior. Analgesia (WHO ladder), dexamethasone, referral to radiation oncology + neurosurgery for decompression. Explain to patient with sensitivity (breaking bad news)."
+  what_distinguishes_excellent: "Considers pre-operative workup, ED admission logistics, further investigation of primary tumour, and compassionate explanation to patient."
+
+disclaimer: "Educational simulation only. Not clinical advice."

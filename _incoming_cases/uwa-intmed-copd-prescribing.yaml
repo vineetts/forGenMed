@@ -1,0 +1,254 @@
+id: uwa-intmed-copd-prescribing
+title: "Prescribing antibiotics for COPD exacerbation"
+specialty: "Respiratory Medicine / Infectious Diseases"
+body_system: "Respiratory"
+difficulty: intermediate
+time_limit_min: 8
+setting: "Acute Medical Unit, tertiary hospital (inpatient)"
+interaction: face_to_face
+year: "2022"
+rubric_format: fosce-2tier
+
+provenance:
+  type: authentic-uwa
+  source: "UWA FOSCE Station Template (IMP3, Internal Medicine)"
+  authenticity_notes: "Rubric transcribed verbatim from the 2024-reviewed FOSCE template. Uses the newer FOSCE two-tier marking: small circles (Not done/Partially done/Done) for checklist feedback, large circles (Not Attempted/Poor/BE/ME/AE/Excellent) for section mark. OP/PS at 25%. GS 1-5 does NOT contribute marks (standard setting only). Author: Seng Khee Gan (2022), reviewed 2024."
+  reviewed_by: ""
+
+station_phases: [CS, Mx]
+
+candidate_instructions: |
+  You are an intern on the Acute Medical Unit in a tertiary hospital. Max is 55 years old and
+  has chronic obstructive pulmonary disease (COPD) and was admitted for a first ever episode of
+  an infective exacerbation of COPD 2 days ago with increased dyspnoea, wheezing and cough
+  (at admission, only minimal whitish sputum).
+  There was no pneumonic consolidation on the chest X-Ray.
+  Max's dyspnoea improved with inhaled and oral glucocorticoids and inhaled bronchodilators,
+  and was to be discharged today.
+  At the ward round, Max's sputum appeared slightly more copious and yellowish than at admission,
+  and the decision was made to commence amoxicillin with his discharge medications today.
+  Apart from the COPD medications, Max is also regularly taking: Perindopril 5mg daily,
+  Amlodipine 10mg daily.
+  Max has normal renal and hepatic function.
+  Student Tasks:
+  1. Discuss the prescription of the course of amoxicillin with Max, anticipating any information
+     needed by Max (5-6 minutes).
+  2. When you have finished your discussion about the amoxicillin, answer Max's other question
+     about his COPD management (2-3 minutes).
+  You do NOT need to take a history of the presentation.
+
+patient:
+  persona:
+    name: Max
+    role: "55yo male, office manager, admitted for COPD exacerbation, ready for discharge"
+    manner: "Comfortable about treatment so far but keen to know more about the antibiotics; asks questions if candidate doesn't cover key issues"
+  opening_line: "Hi doc, I understand you're going to tell me about some antibiotics I need to take."
+  volunteered:
+    - "Comfortable about the COPD treatment so far (inhalers and steroids)"
+    - "Keen to know more about the course of antibiotics being prescribed"
+  if_asked:
+    allergies: "Only allergy recalled is 'sulphas' from childhood — was told should probably not have them again"
+    allergy_details: "Had a rash, no difficulty breathing, no hospital admission"
+    penicillin: "As far as I know, I have never been given amoxicillin or any penicillin before"
+    smoking: "Regularly smoked a packet a day from teens; stopped 3 years ago when diagnosed with COPD. Partner and children don't smoke; office is smoke-free"
+    vaccinations: "Has not had influenza or pneumococcal vaccinations, only COVID vaccinations"
+    alcohol: "Does not drink alcohol"
+    independence: "Fully independent with all self-care"
+    exercise: "Tries to go for regular short walks up to a couple of kilometres (not too fast, gets breathless)"
+    diet: "Reasonably balanced diet, avoids sugars because of diabetes"
+  background:
+    pmh: "COPD (diagnosed 2 years ago, mild), hypertension"
+    meds: "Perindopril 5mg daily, Amlodipine 10mg daily, COPD inhalers (commenced in hospital), oral steroids (commenced in hospital)"
+    allergies: "Sulphonamides (childhood rash, no anaphylaxis)"
+    social: "Office manager, lives with partner and teenage children"
+  never_reveal_unprompted:
+    - "Do NOT volunteer the sulpha allergy — only mention it if the candidate asks about allergies."
+    - "Do NOT mention diabetes unless asked about diet specifically."
+  patient_questions:
+    rationale: "Why do I need the antibiotic?"
+    instructions: "How do I need to take the antibiotic?"
+    allergy: "I've been told I had an allergy with sulphas before when I was a child — is that important?"
+    side_effects: "Are there any side effects I can expect with the antibiotic?"
+    interactions: "I am on a few other blood pressure medications — are there any problems with that?"
+    safety_net: "Is there anything else I need to look out for that may mean I need to seek attention again?"
+    copd_question: "Thanks, I have one last question. Apart from the antibiotic and other medications you are giving me now, is there anything else I should do to avoid having another episode like this?"
+
+examiner:
+  findings_release: null
+  examiner_role: "Observing only. Note carefully whether candidate spontaneously covers the six core issues (1.1-1.6) or requires patient prompting."
+  scoring_note: |
+    SECTION 1 scoring emphasis: candidates who spontaneously anticipate information score
+    higher than those relying on patient prompting.
+    If spontaneous and done well → Done.
+    If spontaneous and partial → Partially done.
+    If done well only AFTER patient prompting → Partially Done.
+    If partially done after prompting → Not Done.
+  prompts:
+    - trigger: "If student takes a history of the presentation"
+      prompt: "You do not need to revisit the history. Please perform the tasks on the trigger."
+    - trigger: "If student has not commenced Task 2 at the 2-minute warning"
+      prompt: "Please move on to the last task in the remaining time."
+  questions: []
+
+progression_cards: {}
+
+rubric:
+  format: fosce-2tier
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  sections:
+    - code: Mx
+      label: "Discussion about amoxicillin"
+      weight: 0.30
+      criteria:
+        - id: "1.1"
+          label: "Rationale for use of antibiotics (increased purulent sputum suggestive of infection)"
+          cues: []
+          scoring: checklist
+        - id: "1.2"
+          label: "How amoxicillin is taken, frequency and duration"
+          cues: ["500mg capsules, 8 hourly, 5 days"]
+          scoring: checklist
+          sub_items:
+            - id: "1.2.1"
+              label: "Mentions importance of adherence for optimal benefit"
+              cues: []
+              scoring: checklist
+              above_expectation: true
+        - id: "1.3"
+          label: "Checks for any allergies and drug reactions (spontaneous = meets/above)"
+          cues: []
+          scoring: checklist
+          sub_items:
+            - id: "1.3.1"
+              label: "Clarifies the nature of the reaction with sulphas"
+              cues: []
+              scoring: checklist
+              above_expectation: true
+        - id: "1.4"
+          label: "Specifically asks about amoxicillin/penicillin exposure"
+          cues: []
+          scoring: checklist
+          sub_items:
+            - id: "1.4.1"
+              label: "Possible side effects (rash, diarrhoea, delayed hypersensitivity, oral thrush, vulvovaginal fungal infection)"
+              cues: []
+              scoring: checklist
+              above_expectation: true
+            - id: "1.4.2"
+              label: "Frames likelihood, severity and what to do"
+              cues: []
+              scoring: checklist
+              above_expectation: true
+        - id: "1.5"
+          label: "Specifically mentions more severe side effects (e.g. bloody diarrhoea)"
+          cues: []
+          scoring: checklist
+        - id: "1.6"
+          label: "Any interactions likely with other medications"
+          cues: []
+          scoring: checklist
+        - id: "1.7"
+          label: "Safety net symptoms and when to seek medical attention (worsening dyspnoea, fever, increased purulent sputum)"
+          cues: []
+          scoring: checklist
+      overall_anchors:
+        below: "Covers only up to 2 core items of 1.1-1.6 spontaneously. Omits enquiring about allergies (1.3) without prompting. Needs patient prompting on 4+ issues, not always well answered."
+        meets: "Covers 3-4 core items spontaneously (mostly well done). Checks antibiotic allergies (1.3) without prompting. Relies on patient prompting for no more than 3 other issues, mostly well answered."
+        above: "Anticipates and covers 5-6 core items (including 1.3) spontaneously and well, with sufficient checking of understanding. Sub-items (1.2.1, 1.3.1, 1.4.1, 1.4.2) may be sought and discussed."
+    - code: Mx2
+      label: "COPD Question"
+      weight: 0.20
+      criteria:
+        - id: "2.1"
+          label: "Checks vaccinations (influenza, COVID, pneumococcus) (needed for meets/above)"
+          cues: []
+          scoring: checklist
+        - id: "2.2"
+          label: "Checks patient has stopped smoking; ideally checks passive/occupational/home exposure (needed for meets/above)"
+          cues: []
+          scoring: checklist
+        - id: "2.3"
+          label: "Regular GP monitoring — plan to recognise and manage exacerbations"
+          cues: []
+          scoring: checklist
+        - id: "2.4"
+          label: "Mentions role of healthy diet and healthy BMI targets"
+          cues: []
+          scoring: checklist
+        - id: "2.5"
+          label: "Mentions possible role of pulmonary rehabilitation"
+          cues: []
+          scoring: checklist
+      overall_anchors:
+        below: "Vague and non-specific; maybe only 1-2 items, especially omitting vaccinations (2.1) and smoking (2.2)."
+        meets: "Covers 2.1 and 2.2, and at least 1 more of 2.3-2.5."
+        above: "As meets, plus 2 or more of 2.3-2.5."
+    - code: CS
+      label: "Communication skill"
+      weight: 0.15
+      criteria:
+        - id: "3.1"
+          label: "Minimal jargon (or explained in layman terms)"
+          cues: []
+          scoring: checklist
+        - id: "3.2"
+          label: "Content delivered is clear and organised, not confusing"
+          cues: []
+          scoring: checklist
+        - id: "3.3"
+          label: "Appropriately reassuring, not unnecessarily alarming"
+          cues: []
+          scoring: checklist
+        - id: "3.4"
+          label: "Sufficient opportunities to check understanding"
+          cues: []
+          scoring: checklist
+        - id: "3.5"
+          label: "Uses opportunities for shared decisions, empowering/motivating patient in chronic disease management (above expectations if done well)"
+          cues: []
+          scoring: checklist
+          above_expectation: true
+      overall_anchors:
+        below: "Confusing delivery misunderstood by a layperson. Mechanical, minimal engagement."
+        meets: "Reasonable attempt to deliver information clearly and engage. Some shared decision-making. Might attempt but not necessarily convincing at 3.5."
+        above: "Superior clarity and organisation. 3.5 addressed reasonably well. Shares decision making well."
+  op_ps:
+    code: OP_PS
+    label: "Overall Process/Performance Score"
+    weight: 0.25
+    anchors:
+      poor: "Poor performance with significant errors or omissions. Negative features outweigh positive. Not safe to progress."
+      below: "Variable organisation and inconsistent skill. Some competent, some deficient. Negative predominate. Not safe to progress."
+      meets: "Variable but positive features predominate. Safe to progress."
+      above: "Acceptable or good performance, no major deficits. Safe to progress."
+      excellent: "Exemplary, no errors or deficits. Outstanding fluency and mastery. Very safe to progress."
+  empathy:
+    code: ES
+    weight: 0.10
+    rated_by: examiner_inferred
+  global:
+    code: GS
+    weight: null
+    scale: "1-5"
+    half_marks: false
+    contributes_marks: false
+    purpose: "Standard setting only (borderline regression). GS of 1 or 2 = unsatisfactory even if pass mark met."
+    anchors:
+      1: "Poor/Unacceptable"
+      2: "Borderline (unsure if acceptable or unacceptable)"
+      3: "Acceptable/average"
+      4: "Very good"
+      5: "Outstanding"
+  gates:
+    - id: G1
+      description: "Not asking for allergies without prompting"
+      trigger: "Would generally define a below expectation score only for Section 1."
+
+model_answer:
+  amoxicillin_discussion: "Explains rationale (increased purulent sputum = infection). Instructs: amoxicillin 500mg capsules, 8-hourly, 5 days. Mentions adherence. Spontaneously checks allergies — identifies sulpha allergy, clarifies nature (rash, not anaphylaxis), specifically asks about penicillin/amoxicillin exposure (never had). Discusses side effects (rash, diarrhoea, thrush; specifically mentions severe — bloody diarrhoea), frames likelihood and what to do. Checks interactions with blood pressure medications. Safety nets: worsening dyspnoea, fever, increased purulent sputum = seek attention."
+  copd_management: "Checks vaccinations (influenza, pneumococcal — not had; COVID — up to date). Confirms smoking cessation (stopped 3 years ago), checks passive exposure. Regular GP monitoring with exacerbation plan. Healthy diet/BMI. Pulmonary rehabilitation if ongoing progression."
+  communication: "Clear, organised, minimal jargon. Checks understanding frequently. Empowering — discusses chronic disease self-management. Shared decision making."
+  what_distinguishes_excellent: "Spontaneously anticipating all 6 core amoxicillin issues without patient prompting. Addressing sub-items (adherence, clarifying allergy nature, framing side effect likelihood). Pulmonary rehabilitation mentioned. Shared decision-making in COPD management."
+
+disclaimer: "Educational simulation only. Not clinical advice."
