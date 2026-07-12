@@ -6,16 +6,21 @@ import { Clock, Search } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { CaseRubric, CaseProvenance } from "@/lib/db";
 
 /** FR-CASES-02 (closes discrepancy D-2): free-text search + specialty/difficulty filters. */
 export type CaseListItem = {
   id: string;
   title: string;
   specialty: string;
+  bodySystem: string | null;
   difficulty: string;
+  year: string | null;
   timeLimitMin: number;
   setting: string;
   stationPhases: string[];
+  rubric: CaseRubric;
+  provenance: CaseProvenance;
 };
 
 export function CaseBrowser({ cases }: { cases: CaseListItem[] }) {
@@ -27,7 +32,7 @@ export function CaseBrowser({ cases }: { cases: CaseListItem[] }) {
   const difficulties = useMemo(() => [...new Set(cases.map((c) => c.difficulty))].sort(), [cases]);
 
   const filtered = cases.filter((c) => {
-    const text = `${c.title} ${c.specialty} ${c.setting}`.toLowerCase();
+    const text = `${c.title} ${c.specialty} ${c.bodySystem ?? ""} ${c.setting}`.toLowerCase();
     if (q && !text.includes(q.toLowerCase())) return false;
     if (specialty !== "all" && c.specialty !== specialty) return false;
     if (difficulty !== "all" && c.difficulty !== difficulty) return false;
@@ -76,7 +81,21 @@ export function CaseBrowser({ cases }: { cases: CaseListItem[] }) {
                 <CardTitle className="text-base leading-snug">{c.title}</CardTitle>
                 <Badge variant="outline" className="capitalize shrink-0">{c.difficulty}</Badge>
               </div>
-              <p className="text-xs text-muted-foreground">{c.specialty}</p>
+              <p className="text-xs text-muted-foreground">
+                {c.specialty}
+                {c.bodySystem ? ` · ${c.bodySystem}` : ""}
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {c.year && <Badge variant="secondary" className="text-[10px]">{c.year}</Badge>}
+                {c.rubric.has_op_ps && (
+                  <Badge variant="secondary" className="text-[10px]">FOSCE / OP-PS</Badge>
+                )}
+                {c.provenance.type === "authentic-uwa" ? (
+                  <Badge variant="outline" className="text-[10px]">authentic UWA</Badge>
+                ) : (
+                  <Badge variant="outline" className="text-[10px]">AI-generated</Badge>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col justify-between gap-4">
               <div className="text-sm text-muted-foreground space-y-1">

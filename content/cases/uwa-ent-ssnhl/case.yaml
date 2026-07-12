@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Rural GP clinic — phone call to remote nursing post (Warrakuna)"
 interaction: telehealth
 year: null  # no year on source sheet
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -81,6 +80,7 @@ examiner:
 progression_cards:
   examination_findings:
     reveal: after_history
+    after_phase: Hx
     content: |
       Otoscopy: Both ears — no wax, shiny intact ear drum. No rash in ear canal (only if asked).
       Facial nerve: Intact, no facial droop.
@@ -89,7 +89,9 @@ progression_cards:
       Rinne: Air conduction > Bone conduction bilaterally (Right and Left).
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "History"
@@ -128,9 +130,9 @@ rubric:
           label: "Interprets the results of Rinne and Weber correctly"
           cues: []
       overall_anchors:
-        below: ""
-        meets: ""
-        above: ""
+        below: "Incomplete examination request; omits tuning-fork tests or misinterprets Rinne/Weber."
+        meets: "Requests otoscopy and a hearing comparison; describes and interprets Rinne/Weber correctly."
+        above: "Complete, fluent examination request with confident, accurate interpretation and clear guidance to the nurse."
     - code: Mx
       label: "Management & next steps"
       weight: 0.20
@@ -160,6 +162,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates:
     - id: G1
       description: "Omitting high dose steroids and not further investigating the SSNHL"

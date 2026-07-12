@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "General Medicine ward"
 interaction: face_to_face
 year: null
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -15,7 +14,7 @@ provenance:
   authenticity_notes: "Rubric weights transcribed verbatim (Symptoms 20%, Questions 15%, Communication 25%). Note: source uses percentage labels on the 7-point scale (PD, D=0%, P=30%, BE=60%, ME=75%, AE=100%, E)."
   reviewed_by: ""
 
-station_phases: [Hx, CS]
+station_phases: [Hx, CS, CS2]
 
 candidate_instructions: |
   You are the intern on the General Medicine ward. A 75 year old patient Bob has been recently
@@ -64,7 +63,9 @@ examiner:
 progression_cards: {}
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "Symptoms & Goals"
@@ -153,6 +154,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates: []
 
 model_answer:

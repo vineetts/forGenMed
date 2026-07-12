@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Orthopaedic ward (inpatient)"
 interaction: face_to_face
 year: "2023"
-rubric_format: fosce-2tier
 
 provenance:
   type: authentic-uwa
@@ -15,7 +14,7 @@ provenance:
   authenticity_notes: "Rubric transcribed verbatim from the 2023 FOSCE template. Uses newer FOSCE two-tier marking. No simulated patient — examiner acts as registrar, student presents findings. Author: Mohammed Ballal (2023). Critical error: failure to recognise signs of deterioration (high temp, high resp rate, high pulse rate)."
   reviewed_by: ""
 
-station_phases: [Ix, Mx, CR]
+station_phases: [Ix1, Mx, Ix2, CR]
 
 candidate_instructions: |
   You are an intern on the orthopaedic ward and asked to review a patient who has become unwell
@@ -38,26 +37,17 @@ candidate_instructions: |
   3. Review and interpret the investigation results to the Registrar.
   4. What is the likely diagnosis, and why. Offer further potential differential diagnoses.
 
-patient:
-  persona:
-    name: null
-    role: "No simulated patient — examiner is the registrar"
-    manner: null
-  opening_line: null
-  volunteered: []
-  if_asked: {}
-  background:
-    pmh: "Hypertension (15 years), open appendicectomy 40 years ago (perforated appendicitis)"
-    meds: "Ramipril 5mg daily, plus post-op medications on drug chart"
-    allergies: "NKDA"
-  never_reveal_unprompted: []
+# No simulated patient — the examiner roleplays the registrar and the
+# student presents findings/plan directly to them (CR6). Background facts
+# the registrar already knows live in candidate_instructions above.
+patient: null
 
 examiner:
   examiner_role: "You are acting as the registrar on the orthopaedic team. The student is your intern presenting their assessment."
   findings_release: after_management_plan
   questions:
     - q: "Can you review the drug and observation charts and tell me what your findings are?"
-      phase: Ix
+      phase: Ix1
       model:
         - "Identifies high temperature"
         - "Identifies high pulse rate"
@@ -80,7 +70,7 @@ examiner:
         - "Preop bloods: coagulation screen, group and hold"
         - "Request AXR, ECG"
     - q: "What are the results of the tests that have returned and what do they indicate?"
-      phase: Ix
+      phase: Ix2
       model:
         - "High WCC (19) — sign of infection in context"
         - "Renal failure (Creat 160, Urea 16, eGFR 21)"
@@ -99,25 +89,26 @@ examiner:
 progression_cards:
   observation_chart:
     reveal: at_start
+    at_start: true
     content: |
       Drug chart and observation chart available (laminated sheets).
       Key observations showing: rising temperature, rising pulse rate, increasing respiratory rate,
       decreasing oxygen saturation. NSAID on drug chart.
   investigation_results:
     reveal: after_management_plan
+    after_phase: Mx
     content: |
       21/06/2024 12:30pm
       Hb 154 (135-180 g/L), WCC 19 (4-11), Plt 265 (150-400),
       Na 136 (135-145), K 3.5 (3.5-5.2), Urea 16 (3.0-8.0), Creat 160 (60-110),
       eGFR 21 (>90), CRP 118 (<5), Lipase 60 (20-210).
-    images:
-      - path: "images/cxr-air-under-diaphragm.jpeg"
-        label: "Erect Chest X-ray"
+      Erect chest X-ray: free air under the right hemidiaphragm (image not yet
+      available — see BD-41; findings described here in text).
 
 rubric:
-  format: fosce-2tier
   checklist_scale: [Not_done, Partially_done, Done]
   section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: true
   sections:
     - code: Ix1
       label: "Interpretation of history, examination and observations"
@@ -274,11 +265,8 @@ rubric:
       meets: "Variable but positive features predominate. Safe to progress."
       above: "Acceptable or good, no major deficits. Safe to progress."
       excellent: "Exemplary, no errors or deficits. Outstanding fluency and mastery. Very safe to progress."
-  empathy:
-    code: ES
-    weight: null
-    rated_by: null
-    note: "No simulated patient in this station — ES not applicable."
+  # No simulated patient in this station (CR6) — empathy is not applicable.
+  empathy: null
   global:
     code: GS
     weight: null

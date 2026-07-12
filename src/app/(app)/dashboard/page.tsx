@@ -103,15 +103,13 @@ export default async function DashboardPage() {
                   <Trophy className="h-4 w-4 text-fuchsia-500" /> Best Global Score
                 </CardDescription>
                 <CardTitle className="text-3xl tabular-nums">
-                  {bestGlobal != null ? (
-                    <>
-                      {bestGlobal}
-                      <span className="text-base font-medium text-muted-foreground">/6</span>
-                    </>
-                  ) : (
-                    "—"
-                  )}
+                  {bestGlobal != null ? bestGlobal : "—"}
                 </CardTitle>
+                {bestGlobal != null && (
+                  <p className="text-[11px] text-muted-foreground">
+                    on that station&apos;s own global scale
+                  </p>
+                )}
               </CardHeader>
             </Card>
             <Card>
@@ -152,8 +150,8 @@ export default async function DashboardPage() {
                   </span>
                 ))}
                 <p className="basis-full text-xs text-muted-foreground mt-1">
-                  Section-overall marks on the UWA 7-point scale. Arrows compare your latest scored
-                  station with the previous one.
+                  Section-overall marks on the UWA holistic section scale (Poor → Excellent).
+                  Arrows compare your latest scored station with the previous one.
                 </p>
               </CardContent>
             </Card>

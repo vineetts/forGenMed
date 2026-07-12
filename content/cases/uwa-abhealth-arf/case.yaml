@@ -70,7 +70,8 @@ examiner:
 progression_cards:
   examination_findings:
     reveal: "after_history"
-    text: |
+    after_phase: Hx
+    content: |
       Miserable but alert. HR 90 [75-110], BP 105/60, RR 22 [17-30], SpO2 95% RA, Temp 38.5°C.
       Cardiac: pan-systolic murmur loudest at apex, radiating to axilla.
       Resp: clear. ENT: NAD. MSK: tender, warm, swollen ankles and knees bilaterally.
@@ -79,7 +80,11 @@ progression_cards:
     # de-identified image is available yet; the validator requires referenced images to exist.
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  # CR7: two separate scales — checklist (per-criterion) vs section_scale
+  # (holistic section_overall/empathy). See DECISION_LEDGER CR7.
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "History"
@@ -142,6 +147,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   # Must-pass gates (BD-3): critical errors that fail the station regardless
   # of section marks. Content is AI-drafted for the alpha; clinician sign-off
   # deferred to pre-B2B per BD-3.
@@ -167,4 +173,10 @@ model_answer:
   what_distinguishes_excellent: "Naming Jones criteria and the high-risk-population reasoning without prompting."
 
 disclaimer: "Educational simulation only. Not clinical advice."
-provenance: authentic-uwa
+
+# CR6: structured provenance (was a flat "authentic-uwa" enum).
+provenance:
+  type: authentic-uwa
+  source: "UWA OSCE mark sheet (Aboriginal Health)"
+  authenticity_notes: "Rubric transcribed from the real Aboriginal Health mark sheet."
+  reviewed_by: ""

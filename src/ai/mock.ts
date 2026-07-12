@@ -1,4 +1,5 @@
-import type { PatientScript, CaseRubric, ScaleLabel } from "../../drizzle/schema";
+import type { PatientScript, CaseRubric, ChecklistLabel, SectionScaleLabel } from "../../drizzle/schema";
+import { parseScaleRange } from "../lib/scoring";
 import type { SubmitScore } from "./prompts/examiner-tool-schema";
 import type { TranscriptForScoring } from "./prompts/examiner-system";
 
@@ -6,6 +7,9 @@ import type { TranscriptForScoring } from "./prompts/examiner-system";
  * Keyless mock mode (INFR-MOCK-01): the FULL v1.0 loop — briefing → history →
  * scoring → debrief → feedback — must work with no API key, on the new
  * CASE_FORMAT/DESIGN-2 shapes. Used for local dev and safe public demos.
+ *
+ * CR7 (2026-07-11): criteria and section_overall/empathy/op_ps use TWO
+ * separate mark scales — the mock must not draw both from one ladder.
  * ========================================================================== */
 
 export const MOCK_AI = process.env.MOCK_AI === "true";
@@ -92,6 +96,20 @@ function buildMockReply(patient: PatientScript, msg: string): string {
 
 /* ----------------------------- Mock examiner ----------------------------- */
 
+/** Checklist (3-point) mark for a single criterion, scaled by section depth. */
+const CHECKLIST_LADDER: ChecklistLabel[] = ["Not_done", "Partially_done", "Done"];
+function checklistMarkFor(depth: number, i: number): ChecklistLabel {
+  if (depth === 0) return "Not_done";
+  const idx = Math.min(CHECKLIST_LADDER.length - 1, Math.floor(depth / 4) + (i % 2));
+  return CHECKLIST_LADDER[idx];
+}
+
+/** Section-scale (6-point) holistic mark, scaled by section depth. */
+function sectionScaleMarkFor(depth: number): SectionScaleLabel {
+  if (depth === 0) return "Not_Attempted";
+  return depth >= 8 ? "Above_Expectation" : "Meets_Expectation";
+}
+
 /**
  * Deterministic, rubric-shaped DESIGN-2 score. Marks scale gently with how
  * much history the student actually took; citations point at real student
@@ -106,12 +124,6 @@ export function mockExaminerScore(
   const totalDepth = Math.min(allStudentTurns.length, 12);
   const ran = new Set(ranPhases);
   const active = rubric.sections.filter((s) => ran.has(s.code));
-
-  const markLadder: ScaleLabel[] = ["BE", "ME", "ME", "AE"];
-  const markFor = (depth: number, i: number): ScaleLabel => {
-    const idx = Math.min(markLadder.length - 1, Math.floor(depth / 4) + (i % 2));
-    return markLadder[idx];
-  };
 
   // Each rubric section is scored against student turns stamped with THAT
   // section's phase code — so CR/Mx cite CR/Mx answers, not Hx chat (step 3
@@ -129,29 +141,31 @@ export function mockExaminerScore(
         ? []
         : [sectionTurns[Math.min(i, sectionTurns.length - 1)]];
 
+    const markCriteria = (c: CaseRubric["sections"][number]["criteria"][number], i: number) => ({
+      id: c.id,
+      mark: checklistMarkFor(depth, i),
+      evidence_turns: depth === 0 ? [] : citeFor(i),
+      missed: c.cues.slice(0, 1),
+      comment:
+        depth === 0
+          ? "Not attempted — no engagement in this phase."
+          : `Covered the core of "${c.label}" adequately; see cited turn(s).`,
+    });
+
     return {
       code: s.code,
-      criteria: s.criteria.map((c, i) => ({
-        id: c.id,
-        mark: depth === 0 ? ("PD" as ScaleLabel) : markFor(depth, i),
-        evidence_turns: depth === 0 ? [] : citeFor(i),
-        missed: c.cues.slice(0, 1),
-        comment:
-          depth === 0
-            ? "Not attempted — no engagement in this phase."
-            : `Covered the core of "${c.label}" adequately; see cited turn(s).`,
-      })),
+      criteria: s.criteria.flatMap((c, i) => [
+        markCriteria(c, i),
+        ...(c.sub_items ?? []).map((sub, j) => markCriteria(sub, i + j)),
+      ]),
       section_overall: {
-        mark:
-          depth === 0
-            ? ("PD" as ScaleLabel)
-            : depth >= 8
-              ? ("AE" as ScaleLabel)
-              : ("ME" as ScaleLabel),
+        mark: sectionScaleMarkFor(depth),
         rationale:
           depth >= 8
             ? `Systematic, focused ${s.code} — matches the 'above' anchor.`
-            : `Reasonable coverage of ${s.code}; some cue areas explored thinly.`,
+            : depth === 0
+              ? `Not attempted — no engagement in ${s.code}.`
+              : `Reasonable coverage of ${s.code}; some cue areas explored thinly.`,
       },
     };
   });
@@ -199,21 +213,34 @@ export function mockExaminerScore(
       return { id: g.id, tripped, rationale };
     });
 
+  const [gMin, gMax] = parseScaleRange(rubric.global.scale);
+
   return {
     sections,
-    empathy: {
-      mark: totalDepth >= 6 ? "AE" : "ME",
-      rationale: "Warm tone; acknowledged the parent's worry; plain language throughout.",
-    },
+    empathy: rubric.empathy
+      ? {
+          mark: totalDepth === 0 ? "Not_Attempted" : totalDepth >= 6 ? "Above_Expectation" : "Meets_Expectation",
+          rationale: "Warm tone; acknowledged concerns; plain language throughout.",
+        }
+      : undefined,
+    op_ps: rubric.has_op_ps
+      ? {
+          mark: sectionScaleMarkFor(totalDepth),
+          rationale:
+            totalDepth === 0
+              ? "Not attempted — no student engagement in the station."
+              : "Safe, organised approach overall; positive features predominate.",
+        }
+      : undefined,
     global: {
-      score: totalDepth === 0 ? 1 : Math.min(5, 2 + Math.floor(totalDepth / 4)),
+      score: totalDepth === 0 ? gMin : Math.min(gMax, gMin + 1 + Math.floor(totalDepth / 4)),
       rationale: "Safe, structured encounter calibrated to a final-year candidate.",
     },
     gates,
     top_coaching: [
-      "Screen the ARF-specific systems review (joints, chorea, nodules, abdominal pain) as a block early in history.",
-      "Name ARF as the leading diagnosis explicitly in the clinical reasoning phase, with Kawasaki as a close differential.",
-      "Anchor management on IM benzathine benzylpenicillin plus secondary prophylaxis to age 21 — the ARF-defining move.",
+      "Screen the rubric's core systems-review items as a block early in the encounter.",
+      "State the leading diagnosis explicitly in the clinical-reasoning phase, with close differentials.",
+      "Anchor management on the rubric's must-do safety items (e.g. antibiotics, secondary prophylaxis) before extras.",
     ],
   };
 }

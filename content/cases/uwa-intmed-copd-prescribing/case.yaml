@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Acute Medical Unit, tertiary hospital (inpatient)"
 interaction: face_to_face
 year: "2022"
-rubric_format: fosce-2tier
 
 provenance:
   type: authentic-uwa
@@ -15,7 +14,7 @@ provenance:
   authenticity_notes: "Rubric transcribed verbatim from the 2024-reviewed FOSCE template. Uses the newer FOSCE two-tier marking: small circles (Not done/Partially done/Done) for checklist feedback, large circles (Not Attempted/Poor/BE/ME/AE/Excellent) for section mark. OP/PS at 25%. GS 1-5 does NOT contribute marks (standard setting only). Author: Seng Khee Gan (2022), reviewed 2024."
   reviewed_by: ""
 
-station_phases: [CS, Mx]
+station_phases: [CS, Mx, Mx2]
 
 candidate_instructions: |
   You are an intern on the Acute Medical Unit in a tertiary hospital. Max is 55 years old and
@@ -93,9 +92,9 @@ examiner:
 progression_cards: {}
 
 rubric:
-  format: fosce-2tier
   checklist_scale: [Not_done, Partially_done, Done]
   section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: true
   sections:
     - code: Mx
       label: "Discussion about amoxicillin"

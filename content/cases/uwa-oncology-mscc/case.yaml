@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Royal Perth Hospital ED"
 interaction: face_to_face
 year: null
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -89,13 +88,16 @@ examiner:
 progression_cards:
   examination_findings:
     reveal: after_differentials
+    after_phase: CR
     content: |
       Charlie. DOB: 14/02/66. UMRN: A1234567. 13/08/22 at 1432.
       (MRI thoracic spine image showing mass with spinal cord compromise)
     image: "images/mri-thoracic-mscc.jpeg"
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "History"
@@ -177,6 +179,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates:
     - id: G1
       description: "Fails to identify red flags (previous cancer, weight loss) in history — would miss serious diagnosis and not order imaging"

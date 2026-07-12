@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Fiona Stanley Hospital, Anaesthetics Pre-Admission Clinic"
 interaction: face_to_face
 year: null
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -84,6 +83,7 @@ examiner:
 progression_cards:
   examination_findings:
     reveal: after_history
+    after_phase: Hx
     content: |
       General inspection: alert, comfortable and responsive.
       Observations: HR 80, BP 110/70, SpO2 99% on RA, RR 14, Temp 37.0°C.
@@ -95,7 +95,9 @@ progression_cards:
       Respiratory: BAE, no wheeze or crackles.
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "Anaesthetics Assessment"
@@ -172,6 +174,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates: []
 
 model_answer:

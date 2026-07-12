@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "General Surgery ward"
 interaction: face_to_face
 year: null
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -68,6 +67,9 @@ examiner:
 progression_cards:
   examination_findings:
     reveal: during_examination
+    # Closest available boundary — the engine only fires at phase boundaries
+    # (BD-42 follow-up); findings appear entering Ex rather than mid-exam.
+    after_phase: Hx
     content: |
       Vitals: HR 95, RR 26, BP 100/60, Temperature 38.6°C, SpO2 98% on RA.
       General: flushed, sweaty, no obvious distress or pain.
@@ -79,7 +81,9 @@ progression_cards:
       Lines: cannula patent, no evidence of infection; no IDC.
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "History"
@@ -182,6 +186,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates:
     - id: G1
       description: "Gives flucloxacillin or another penicillin-class antibiotic despite penicillin anaphylaxis"

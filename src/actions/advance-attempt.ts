@@ -11,10 +11,11 @@ import { finishAttemptAction } from "./finish-attempt";
 /**
  * PHASE[i] → PHASE[i+1] (DESIGN 4). Student-initiated advance:
  *  - If a next phase exists, update attempts.current_phase.
- *  - At the Hx boundary (case has `progression_cards.examination_findings`
- *    with `reveal: after_history`), inject the findings text as a `system`
- *    transcript turn stamped with the new phase — this is how CR/Mx get their
- *    ground truth without a request-loop UI (BD-1).
+ *  - Any progression card whose `after_phase` matches the phase just
+ *    completed is injected as a `system` transcript turn stamped with the
+ *    new phase — this is how CR/Mx/Ix2/etc get their ground truth without a
+ *    request-loop UI (BD-1, generalized from a single hardcoded Hx→findings
+ *    reveal per BD-42; cards can't yet fire mid-phase, only at boundaries).
  *  - If no next phase (or timer already expired), fall through to finish.
  *
  * Idempotency (INFR-ATOM-02): re-running this action must not double-insert
@@ -58,9 +59,8 @@ export async function advanceAttemptAction(attemptId: string) {
   // the findings here would have the student scored on ground truth they
   // were never shown.
   const injects: string[] = [];
-  const findings = data.case.progressionCards?.examination_findings;
-  if (current === "Hx" && findings?.reveal === "after_history") {
-    injects.push(findings.text); // (only after_history semantics so far — BD-15)
+  for (const card of Object.values(data.case.progressionCards ?? {})) {
+    if (card.after_phase === current) injects.push(card.content);
   }
   for (const q of questionsForPhase(data.case.examinerScript, next)) {
     injects.push(q.q);

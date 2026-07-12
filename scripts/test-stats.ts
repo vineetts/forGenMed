@@ -37,8 +37,8 @@ const sec = (code: string, mark: string): ScoredSection => ({
   section_overall: { mark: mark as ScoredSection["section_overall"]["mark"], rationale: "" },
 });
 const g = sectionGrowth(
-  [sec("Hx", "AE"), sec("CR", "ME"), sec("Mx", "BE")],
-  [sec("Hx", "ME"), sec("CR", "ME"), sec("Mx", "AE")],
+  [sec("Hx", "Above_Expectation"), sec("CR", "Meets_Expectation"), sec("Mx", "Below_Expectation")],
+  [sec("Hx", "Meets_Expectation"), sec("CR", "Meets_Expectation"), sec("Mx", "Above_Expectation")],
 );
 assert.deepEqual(
   g.map((x) => [x.code, x.delta]),
@@ -48,9 +48,9 @@ assert.deepEqual(
     ["Mx", "down"],
   ],
 );
-const gFirst = sectionGrowth([sec("Hx", "ME")], null);
+const gFirst = sectionGrowth([sec("Hx", "Meets_Expectation")], null);
 assert.equal(gFirst[0].delta, null, "no prior attempt → delta null");
-const gNewSection = sectionGrowth([sec("Hx", "ME"), sec("Ix", "D")], [sec("Hx", "ME")]);
+const gNewSection = sectionGrowth([sec("Hx", "Meets_Expectation"), sec("Ix", "Poor")], [sec("Hx", "Meets_Expectation")]);
 assert.equal(gNewSection[1].delta, null, "section absent from prior attempt → delta null");
 
 // --- isPersonalBest ---

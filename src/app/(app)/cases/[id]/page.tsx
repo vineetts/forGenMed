@@ -23,8 +23,11 @@ export default async function BriefingPage({ params }: { params: Promise<{ id: s
       <div className="mb-6">
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <Badge variant="secondary">{caseRow.specialty}</Badge>
+          {caseRow.bodySystem && <Badge variant="secondary">{caseRow.bodySystem}</Badge>}
           <Badge variant="outline" className="capitalize">{caseRow.difficulty}</Badge>
           <Badge variant="outline">{caseRow.timeLimitMin} min</Badge>
+          {caseRow.year && <Badge variant="outline">{caseRow.year}</Badge>}
+          {caseRow.rubric.has_op_ps && <Badge variant="outline">FOSCE / OP-PS</Badge>}
           {caseRow.stationPhases.map((p) => (
             <Badge key={p} variant={runnable.includes(p) ? "default" : "outline"}>
               {p}

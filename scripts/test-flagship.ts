@@ -31,8 +31,9 @@ assert.equal(nextPhase(parsed.station_phases, "Mx"), null, "Mx → terminal → 
 // --- Hx → findings-reveal at the boundary ---
 const findings = parsed.progression_cards?.examination_findings;
 assert.ok(findings, "flagship must author examination_findings for the Hx boundary");
-assert.equal(findings!.reveal, "after_history", "reveal semantic drives the injection");
-assert.ok(findings!.text.length > 20, "findings text must be substantive");
+assert.equal(findings!.reveal, "after_history", "reveal semantic drives the injection (human-readable)");
+assert.equal(findings!.after_phase, "Hx", "after_phase drives the actual injection trigger (CR6/CR7)");
+assert.ok(findings!.content.length > 20, "findings content must be substantive");
 
 // --- CR / Mx probe questions with model[] marking key ---
 const examinerScript: ExaminerScript = parsed.examiner;
@@ -53,10 +54,20 @@ assert.ok(
   Math.abs(weightSum - 1.0) < 1e-6,
   `section weights must sum to 1.0 (got ${weightSum})`,
 );
-assert.equal(parsed.rubric.empathy.weight, 0.1);
+assert.ok(parsed.rubric.empathy, "flagship must declare empathy (it has a simulated patient)");
+assert.equal(parsed.rubric.empathy!.weight, 0.1);
 assert.equal(parsed.rubric.global.weight, 0.3);
 assert.equal(parsed.rubric.global.half_marks, false);
 assert.equal(parsed.rubric.global.scale, "0-6");
+assert.equal(parsed.rubric.global.contributes_marks, true, "classic-sheet GS adds to the weighted total (CR7)");
+
+// --- CR7: two-scale rubric model, not the old flat 7-point ladder ---
+assert.deepEqual(parsed.rubric.checklist_scale, ["Not_done", "Partially_done", "Done"]);
+assert.deepEqual(
+  parsed.rubric.section_scale,
+  ["Not_Attempted", "Poor", "Below_Expectation", "Meets_Expectation", "Above_Expectation", "Excellent"],
+);
+assert.equal(parsed.rubric.has_op_ps, false, "the classic-sheet flagship has no OP/PS section");
 
 // Gates (BD-3): the ARF flagship must ship 3 gates for AT-EXAM negative case.
 assert.ok(parsed.rubric.gates, "flagship must declare must-pass gates");
@@ -64,12 +75,17 @@ assert.equal(parsed.rubric.gates!.length, 3);
 const gateIds = parsed.rubric.gates!.map((g) => g.id).sort();
 assert.deepEqual(gateIds, ["G1", "G2", "G3"]);
 
-// --- Lints run clean (no warnings on the authored flagship) ---
+// --- Lints run clean except the known, tracked pending-review gap (BD-40) ---
 const warnings = lintCase(parsed);
-assert.deepEqual(warnings, [], `flagship should not warn: ${warnings.join("; ")}`);
+assert.deepEqual(
+  warnings,
+  ["provenance.reviewed_by is empty — this case has not had clinician sign-off (see BD-40)"],
+  `flagship should only warn about pending clinician sign-off, got: ${warnings.join("; ")}`,
+);
 
-// --- Provenance stamped ---
-assert.equal(parsed.provenance, "authentic-uwa");
+// --- Provenance stamped (CR6: structured object, not a flat enum) ---
+assert.equal(parsed.provenance.type, "authentic-uwa");
+assert.ok(typeof parsed.provenance.reviewed_by === "string", "provenance.reviewed_by must be present (even if empty pending sign-off)");
 
 // --- Model answer covers all three phase sections ---
 assert.ok(parsed.model_answer, "flagship needs a model_answer worked example");

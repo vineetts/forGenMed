@@ -1,25 +1,33 @@
 import assert from "node:assert";
-import { LABEL_TO_NUM, labelUnit, weightedTotal, activeSections } from "../src/lib/scoring";
+import { CHECKLIST_TO_NUM, SECTION_SCALE_TO_NUM, checklistUnit, sectionScaleUnit, weightedTotal, activeSections } from "../src/lib/scoring";
 import type { CaseRubric, ScoredSection } from "../drizzle/schema";
 
-/* Unit checks for IFR-EXAM-06 / D-3 — run with: pnpm test:unit */
+/* Unit checks for IFR-EXAM-06 / D-3 / CR7 — run with: pnpm test:unit */
 
-// 7-point mapping (DESIGN 1)
-assert.equal(LABEL_TO_NUM.PD, 1);
-assert.equal(LABEL_TO_NUM.E, 7);
-assert.equal(labelUnit("PD"), 0);
-assert.equal(labelUnit("E"), 1);
-assert.equal(labelUnit("ME"), 4 / 6);
+// CR7: two separate scales — 3-point checklist, 6-point section-scale.
+assert.equal(CHECKLIST_TO_NUM.Not_done, 1);
+assert.equal(CHECKLIST_TO_NUM.Done, 3);
+assert.equal(checklistUnit("Not_done"), 0);
+assert.equal(checklistUnit("Done"), 1);
+assert.equal(checklistUnit("Partially_done"), 0.5);
+
+assert.equal(SECTION_SCALE_TO_NUM.Not_Attempted, 1);
+assert.equal(SECTION_SCALE_TO_NUM.Excellent, 6);
+assert.equal(sectionScaleUnit("Not_Attempted"), 0);
+assert.equal(sectionScaleUnit("Excellent"), 1);
+assert.equal(sectionScaleUnit("Meets_Expectation"), 3 / 5);
 
 const rubric: CaseRubric = {
-  scale: ["PD", "D", "P", "BE", "ME", "AE", "E"],
+  checklist_scale: ["Not_done", "Partially_done", "Done"],
+  section_scale: ["Not_Attempted", "Poor", "Below_Expectation", "Meets_Expectation", "Above_Expectation", "Excellent"],
+  has_op_ps: false,
   sections: [
     { code: "Hx", label: "History", weight: 0.6, criteria: [{ id: "1.1", label: "x", cues: [] }], overall_anchors: { below: "b", meets: "m", above: "a" } },
     { code: "CR", label: "Reasoning", weight: 0.1, criteria: [{ id: "2.1", label: "x", cues: [] }], overall_anchors: { below: "b", meets: "m", above: "a" } },
     { code: "Mx", label: "Management", weight: 0.3, criteria: [{ id: "3.1", label: "x", cues: [] }], overall_anchors: { below: "b", meets: "m", above: "a" } },
   ],
   empathy: { code: "ES", weight: 0.1, rated_by: "examiner_inferred" },
-  global: { code: "GS", weight: 0.3, scale: "0-6", half_marks: false },
+  global: { code: "GS", weight: 0.3, scale: "0-6", half_marks: false, contributes_marks: true },
 };
 
 // Only sections whose phase ran are active.
@@ -31,20 +39,21 @@ assert.deepEqual(
 );
 
 const sections: ScoredSection[] = [
-  { code: "Hx", criteria: [{ id: "1.1", mark: "ME", evidence_turns: [2], missed: [], comment: "" }], section_overall: { mark: "ME", rationale: "" } },
+  { code: "Hx", criteria: [{ id: "1.1", mark: "Partially_done", evidence_turns: [2], missed: [], comment: "" }], section_overall: { mark: "Meets_Expectation", rationale: "" } },
 ];
 
-// ME section (4/6), AE empathy (5/6), GS 4 (4/6) → weighted by 0.6/0.1/0.3 over Σw=1.0
-const total = weightedTotal(rubric, sections, { mark: "AE", rationale: "", inferred: true }, { score: 4, rationale: "" }, ["Hx"]);
-const expected = ((4 / 6) * 0.6 + (5 / 6) * 0.1 + (4 / 6) * 0.3) / (0.6 + 0.1 + 0.3);
+// Meets_Expectation section (3/5), Above_Expectation empathy (4/5), GS 4 (4/6) → weighted by 0.6/0.1/0.3 over Σw=1.0
+const total = weightedTotal(rubric, sections, { mark: "Above_Expectation", rationale: "", inferred: true }, { score: 4, rationale: "" }, null, ["Hx"]);
+const expected = ((3 / 5) * 0.6 + (4 / 5) * 0.1 + (4 / 6) * 0.3) / (0.6 + 0.1 + 0.3);
 assert.ok(Math.abs(total - expected) < 1e-9, `weightedTotal ${total} != ${expected}`);
 
 // Perfect run normalises to exactly 1.0 regardless of weights (D-3 normalisation)
 const perfect = weightedTotal(
   rubric,
-  [{ code: "Hx", criteria: [], section_overall: { mark: "E", rationale: "" } }],
-  { mark: "E", rationale: "", inferred: true },
+  [{ code: "Hx", criteria: [], section_overall: { mark: "Excellent", rationale: "" } }],
+  { mark: "Excellent", rationale: "", inferred: true },
   { score: 6, rationale: "" },
+  null,
   ["Hx"]
 );
 assert.ok(Math.abs(perfect - 1) < 1e-9, `perfect run should be 1.0, got ${perfect}`);
@@ -53,13 +62,14 @@ assert.ok(Math.abs(perfect - 1) < 1e-9, `perfect run should be 1.0, got ${perfec
 const flagshipSections: ScoredSection[] = ["Hx", "CR", "Mx"].map((c) => ({
   code: c,
   criteria: [],
-  section_overall: { mark: "E" as const, rationale: "" },
+  section_overall: { mark: "Excellent" as const, rationale: "" },
 }));
 const flagshipPerfect = weightedTotal(
   rubric,
   flagshipSections,
-  { mark: "E", rationale: "", inferred: true },
+  { mark: "Excellent", rationale: "", inferred: true },
   { score: 6, rationale: "" },
+  null,
   ["Hx", "CR", "Mx"],
 );
 assert.ok(
@@ -67,19 +77,58 @@ assert.ok(
   `flagship perfect run should be 1.0, got ${flagshipPerfect}`,
 );
 
-// Poor run (all PD, GS 0) → 0. Both sanity endpoints hit.
+// Not_Attempted run (all sections + empathy Not_Attempted, GS 0) → 0. Floor endpoint.
 const zeroSections: ScoredSection[] = ["Hx", "CR", "Mx"].map((c) => ({
   code: c,
   criteria: [],
-  section_overall: { mark: "PD" as const, rationale: "" },
+  section_overall: { mark: "Not_Attempted" as const, rationale: "" },
 }));
 const zeroTotal = weightedTotal(
   rubric,
   zeroSections,
-  { mark: "PD", rationale: "", inferred: true },
+  { mark: "Not_Attempted", rationale: "", inferred: true },
   { score: 0, rationale: "" },
+  null,
   ["Hx", "CR", "Mx"],
 );
-assert.ok(Math.abs(zeroTotal - 0) < 1e-9, `all-PD/GS0 should be 0.0, got ${zeroTotal}`);
+assert.ok(Math.abs(zeroTotal - 0) < 1e-9, `all-Not_Attempted/GS0 should be 0.0, got ${zeroTotal}`);
 
-console.log("scoring math ✅ (label map · active-phase filter · D-3 normalisation · [Hx,CR,Mx] flagship)");
+// CR7: GS excluded from the total when contributes_marks is false (FOSCE
+// standard-setting-only GS) — a high global score must NOT move the total.
+const fosceRubric: CaseRubric = {
+  ...rubric,
+  has_op_ps: true,
+  op_ps: { code: "OP_PS", label: "Overall Process/Performance", weight: 0.25, anchors: { poor: "p", below: "b", meets: "m", above: "a", excellent: "e" } },
+  global: { code: "GS", weight: 0.3, scale: "1-5", half_marks: false, contributes_marks: false },
+};
+const withHighNonContributingGlobal = weightedTotal(
+  fosceRubric,
+  [{ code: "Hx", criteria: [], section_overall: { mark: "Meets_Expectation", rationale: "" } }],
+  null,
+  { score: 5, rationale: "" }, // max of the 1-5 scale — must be excluded, not just capped
+  { mark: "Meets_Expectation", rationale: "" },
+  ["Hx"],
+);
+const withLowNonContributingGlobal = weightedTotal(
+  fosceRubric,
+  [{ code: "Hx", criteria: [], section_overall: { mark: "Meets_Expectation", rationale: "" } }],
+  null,
+  { score: 1, rationale: "" }, // min of the 1-5 scale
+  { mark: "Meets_Expectation", rationale: "" },
+  ["Hx"],
+);
+assert.ok(
+  Math.abs(withHighNonContributingGlobal - withLowNonContributingGlobal) < 1e-9,
+  `global score must not move the total when contributes_marks is false (got ${withHighNonContributingGlobal} vs ${withLowNonContributingGlobal})`,
+);
+
+// CR7: op_ps DOES contribute when has_op_ps is true.
+const opPsExpected = ((3 / 5) * 0.6 + (3 / 5) * 0.25) / (0.6 + 0.25);
+assert.ok(
+  Math.abs(withHighNonContributingGlobal - opPsExpected) < 1e-9,
+  `op_ps must contribute its weight to the total: ${withHighNonContributingGlobal} != ${opPsExpected}`,
+);
+
+console.log(
+  "scoring math ✅ (checklist/section-scale maps · active-phase filter · D-3 normalisation · [Hx,CR,Mx] flagship · CR7 op_ps contributes / non-contributing GS excluded)",
+);

@@ -11,9 +11,12 @@ import { Trophy } from "lucide-react";
  */
 export function ScoreReveal({
   score,
+  max,
   personalBest,
 }: {
   score: number;
+  /** This station's own global-scale maximum (e.g. 6 for classic 0–6, 5 for FOSCE 1–5). */
+  max: number;
   personalBest: boolean;
 }) {
   const [shown, setShown] = useState(0);
@@ -38,7 +41,7 @@ export function ScoreReveal({
   return (
     <span className="inline-flex items-center gap-3">
       <span className="tabular-nums">
-        {shown} <span className="text-lg font-normal text-muted-foreground">/ 6</span>
+        {shown} <span className="text-lg font-normal text-muted-foreground">/ {max}</span>
       </span>
       {personalBest && (
         <span className="inline-flex items-center gap-1 rounded-full bg-aurora px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-fuchsia-500/30">

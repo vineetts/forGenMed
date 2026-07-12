@@ -85,8 +85,11 @@ case declares and scores the whole encounter:
   and student `score_feedback` (fair/unfair) — all server-side.
 - **Deploy:** turnkey self-seeding Vercel + Neon; keyless **mock mode** walks the whole loop
   (BD-8: mock everywhere; real Claude only on the alpha URL).
-- **Content:** the seeded **Aboriginal Health (ARF) flagship** (all phases + 3 must-pass gates);
-  a library of real UWA OSCE materials (9 specialties) queued as cheap follow-ons (CR3).
+- **Content:** the seeded **Aboriginal Health (ARF) flagship** (all phases + 3 must-pass gates)
+  plus **10 CR6 follow-on cases** (8 classic-sheet + 2 FOSCE-template, across 9 specialties) —
+  **11 cases total** in the seeded MVP, each carrying `year`/`body_system`/structured
+  `provenance` metadata and CR7's two-scale rubric model.
+  <!-- CR6-OVER | see DECISION_LEDGER CR6 | 2026-07-08 -->
 
 **Blocking the alpha:** the pre-alpha review gate (DECISION_LEDGER BD-log — incl. BD-12 cultural
 review of the flagship case and BD-32 scale-semantics check), the live acceptance walk
@@ -137,10 +140,13 @@ GitHub Pages build is retired; its "fast, safe, local" spirit survives as local 
   the alpha runs on a **managed server-side key** (frictionless; per-attempt cost is trivial). A
   **bring-your-own-key** path is kept as an optional seam (`managed | byo`) for scale and power
   users — never forced on students, and keys are never exposed to the client.
-- **UWA rubric as data, not logic:** the exact UWA 7-point scale, section weights, Empathy
-  Score (10%) and Global Score (0–6, 30%) and must-pass gates live in the JSONB rubric schema —
-  never hardcoded into scoring code. UWA-only for MVP (no multi-tenancy), but this keeps the
-  door open to other universities later at near-zero cost.
+- **UWA rubric as data, not logic:** <!-- CR7-OVER2 | see DECISION_LEDGER CR7 | 2026-07-11 -->
+  the exact UWA rubric — two independent scales (a 3-point per-criterion checklist and a 6-point
+  section-quality scale, confirmed against the physical mark sheet — CR7), section weights,
+  Empathy Score (10%), Global Score, an Overall Process/Performance component on newer
+  FOSCE-template stations (CR6), and must-pass gates — all live in the JSONB rubric schema, never
+  hardcoded into scoring code. UWA-only for MVP (no multi-tenancy), but this keeps the door open
+  to other universities later at near-zero cost.
 - **Content as version-controlled YAML:** cases authored as files, reviewed via PR — clinician
   authoring, not a DB admin UI.
 - **Examiner trust signal (MVP):** the student `score_feedback` (fair/unfair) prompt. Expert

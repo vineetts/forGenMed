@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Metropolitan GP practice, Perth"
 interaction: face_to_face
 year: null
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -61,7 +60,9 @@ examiner:
 progression_cards: {}
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "History"
@@ -130,6 +131,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates:
     - id: G1
       description: "No singular critical error for this station"

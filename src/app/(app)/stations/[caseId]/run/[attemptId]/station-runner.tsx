@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Clock,
   GraduationCap,
+  ImageOff,
   Loader2,
   Send,
   Square,
@@ -21,9 +22,19 @@ import { finishAttemptAction } from "@/actions/finish-attempt";
 import { ExaminerQaPanel } from "./examiner-qa-panel";
 
 type Turn = { turnNo: number; role: "student" | "patient" | "system"; content: string };
+type Persona = { name: string; role: string; manner: string };
+export type RevealedCard = {
+  key: string;
+  label: string;
+  content: string;
+  image?: string;
+  images?: { path: string; label: string }[];
+};
 
 export interface StationRunnerProps {
   attemptId: string;
+  /** Drives the case-images API route (content/cases/<caseId>/images/...). */
+  caseId: string;
   phase: string;
   /** All runnable phases of this station, in order (drives the stepper). */
   phases: string[];
@@ -33,9 +44,10 @@ export interface StationRunnerProps {
   questions: { q: string; model: string[] }[];
   /** Number of student turns already stamped with `phase` (drives QA-panel answered-state). */
   answersSoFar: number;
-  /** Examination findings text, pinned on screen during probe phases (null in Hx). */
-  findings: string | null;
-  persona: { name: string; role: string; manner: string };
+  /** Progression cards already revealed by this point in the attempt, pinned on screen. */
+  revealedCards: RevealedCard[];
+  /** Null for examiner-roleplay-as-registrar stations (CR6) — no simulated patient. */
+  persona: Persona | null;
   setting: string;
   deadlineIso: string;
   /** Whole-station time budget in seconds (the progress bar's denominator). */
@@ -45,7 +57,7 @@ export interface StationRunnerProps {
 
 export function StationRunner(props: StationRunnerProps) {
   const deadlineMs = new Date(props.deadlineIso).getTime();
-  const isHx = props.phase === "Hx";
+  const isHx = props.phase === "Hx" && props.persona !== null;
   const canAdvance = props.nextPhase !== null;
 
   const [turns, setTurns] = useState<Turn[]>(props.initialTurns);
@@ -252,14 +264,16 @@ export function StationRunner(props: StationRunnerProps) {
         </div>
       </div>
 
-      <div className="border-b bg-muted/30">
-        <div className="container py-2 text-sm text-muted-foreground flex items-center gap-2">
-          <User className="h-4 w-4" />
-          <span className="font-medium text-foreground">{props.persona.name}</span>
-          <span>— {props.persona.role}</span>
-          <span className="hidden md:inline">· {props.setting}</span>
+      {props.persona && (
+        <div className="border-b bg-muted/30">
+          <div className="container py-2 text-sm text-muted-foreground flex items-center gap-2">
+            <User className="h-4 w-4" />
+            <span className="font-medium text-foreground">{props.persona.name}</span>
+            <span>— {props.persona.role}</span>
+            <span className="hidden md:inline">· {props.setting}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto" aria-live="polite">
         <div className="container py-6 max-w-3xl space-y-4">
@@ -267,7 +281,7 @@ export function StationRunner(props: StationRunnerProps) {
             <Bubble
               key={`${t.turnNo}-${i}`}
               turn={t}
-              personaName={props.persona.name}
+              personaName={props.persona?.name ?? "Examiner"}
               streaming={streaming && i === turns.length - 1 && t.role === "patient"}
             />
           ))}
@@ -276,20 +290,33 @@ export function StationRunner(props: StationRunnerProps) {
 
       <div className="border-t bg-background">
         <div className="container py-3 max-w-3xl space-y-2">
-          {!isHx && props.findings && (
-            <details
-              open
-              className="rounded-lg border border-primary/30 bg-primary/5 text-sm"
-            >
-              <summary className="cursor-pointer select-none px-3 py-2 font-semibold flex items-center gap-2">
-                <ClipboardList className="h-4 w-4 text-primary shrink-0" />
-                Examination findings
-                <span className="ml-auto text-xs font-normal text-muted-foreground">
-                  tap to collapse
-                </span>
-              </summary>
-              <p className="px-3 pb-3 leading-relaxed whitespace-pre-line">{props.findings}</p>
-            </details>
+          {!isHx && props.revealedCards.length > 0 && (
+            <div className="space-y-2">
+              {props.revealedCards.map((card) => (
+                <details
+                  key={card.key}
+                  open
+                  className="rounded-lg border border-primary/30 bg-primary/5 text-sm"
+                >
+                  <summary className="cursor-pointer select-none px-3 py-2 font-semibold flex items-center gap-2">
+                    <ClipboardList className="h-4 w-4 text-primary shrink-0" />
+                    {card.label}
+                    <span className="ml-auto text-xs font-normal text-muted-foreground">
+                      tap to collapse
+                    </span>
+                  </summary>
+                  <div className="px-3 pb-3 space-y-2">
+                    <p className="leading-relaxed whitespace-pre-line">{card.content}</p>
+                    {card.image && (
+                      <CardImage caseId={props.caseId} path={card.image} label={card.label} />
+                    )}
+                    {card.images?.map((img) => (
+                      <CardImage key={img.path} caseId={props.caseId} path={img.path} label={img.label} />
+                    ))}
+                  </div>
+                </details>
+              ))}
+            </div>
           )}
 
           {chatError && (
@@ -307,7 +334,7 @@ export function StationRunner(props: StationRunnerProps) {
               className="flex gap-2 items-end"
             >
               <Textarea
-                aria-label={`Message to ${props.persona.name}`}
+                aria-label={`Message to ${props.persona?.name ?? "the patient"}`}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -316,7 +343,7 @@ export function StationRunner(props: StationRunnerProps) {
                     send();
                   }
                 }}
-                placeholder={`Speak to ${props.persona.name}… (Enter to send)`}
+                placeholder={`Speak to ${props.persona?.name ?? "the patient"}… (Enter to send)`}
                 disabled={streaming || expired || pending}
                 rows={2}
                 className="resize-none flex-1"
@@ -434,6 +461,31 @@ function SystemCard({ turn }: { turn: Turn }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * A case-content image (CT/X-ray/MRI), served from content/cases/<id>/images
+ * via the case-images API route. BD-41: not every case has a sourced image
+ * for every declared finding — a broken/missing image renders a clear
+ * fallback instead of a broken-image icon or silent omission, and this is
+ * general-purpose (any case missing an image hits the same path).
+ */
+function CardImage({ caseId, path, label }: { caseId: string; path: string; label: string }) {
+  const [failed, setFailed] = useState(false);
+  const src = `/api/cases/${caseId}/images/${path.replace(/^images\//, "")}`;
+
+  if (failed) {
+    return (
+      <div className="rounded-md border border-dashed p-3 text-xs text-muted-foreground flex items-center gap-2">
+        <ImageOff className="h-4 w-4 shrink-0" />
+        Image not yet available for &ldquo;{label}&rdquo; — see the findings text above.
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- served from a dynamic content/cases/ route, not public/
+    <img src={src} alt={label} className="rounded-md border max-w-full h-auto" onError={() => setFailed(true)} />
   );
 }
 

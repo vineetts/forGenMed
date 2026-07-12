@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Rural GP practice, Kimberley, WA"
 interaction: face_to_face
 year: null
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -66,6 +65,7 @@ examiner:
 progression_cards:
   investigation_results:
     reveal: when_explaining_results
+    after_phase: Hx
     content: |
       Brooke Doe, 17/5/2000, 16 Turnpike Road, The Kimberley.
       Urine NAAT (7 days ago):
@@ -77,7 +77,9 @@ progression_cards:
       No other investigations pending.
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "History"
@@ -149,6 +151,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates:
     - id: G1
       description: "No singular critical error for this station"

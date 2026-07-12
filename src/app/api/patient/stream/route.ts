@@ -48,6 +48,13 @@ export async function POST(req: NextRequest) {
       { status: 409 },
     );
   }
+  // Nullable (CR6): a well-formed case never reaches here without a patient
+  // (Hx implies one), but the type is nullable end-to-end — narrow explicitly
+  // rather than assert.
+  const patient = data.case.patientScript;
+  if (!patient) {
+    return Response.json({ error: "This station has no patient interview" }, { status: 409 });
+  }
 
   const phase = data.attempt.currentPhase;
   const history = (await getTranscript(body.attemptId)).map((t) => ({
@@ -71,7 +78,7 @@ export async function POST(req: NextRequest) {
 
   const handle = await streamPatientResponse({
     caseInput: {
-      patient: data.case.patientScript,
+      patient,
       setting: data.case.setting,
       currentPhase: phase,
     },

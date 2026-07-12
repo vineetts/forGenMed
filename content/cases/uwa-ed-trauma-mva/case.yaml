@@ -7,7 +7,6 @@ time_limit_min: 8
 setting: "Sir Charles Gairdner Hospital ED"
 interaction: face_to_face
 year: null
-rubric_format: classic-7pt
 
 provenance:
   type: authentic-uwa
@@ -92,6 +91,10 @@ examiner:
 progression_cards:
   primary_survey:
     reveal: after_primary_described
+    # Engine fires cards at phase BOUNDARIES only (no mid-phase reveal yet —
+    # BD-42 follow-up); primary+secondary survey findings both land together
+    # entering Ex, rather than progressively as each is described.
+    after_phase: Hx
     content: |
       GCS: 13 (slightly confused, slow to open eyes)
       Vitals: HR 140, BP 80/60, RR 26, SpO2 98% RA, Temp 36.8°C
@@ -102,6 +105,7 @@ progression_cards:
       Exposure: 36.8°C
   secondary_survey:
     reveal: after_secondary_described
+    after_phase: Hx
     content: |
       Tenderness over right clavicle and right upper chest.
       Mild abrasions and lacerations over left arm.
@@ -113,6 +117,7 @@ progression_cards:
       Nil pelvic instability, nil long-bone fracture.
   investigations:
     reveal: after_investigations_requested
+    after_phase: Ix
     content: |
       Laboratory investigations: pending.
       CT Head: pending.
@@ -126,7 +131,9 @@ progression_cards:
         label: "Chest X-ray"
 
 rubric:
-  scale: [PD, D, P, BE, ME, AE, E]
+  checklist_scale: [Not_done, Partially_done, Done]
+  section_scale: [Not_Attempted, Poor, Below_Expectation, Meets_Expectation, Above_Expectation, Excellent]
+  has_op_ps: false
   sections:
     - code: Hx
       label: "History and Assessment"
@@ -182,6 +189,7 @@ rubric:
     weight: 0.30
     scale: "0-6"
     half_marks: false
+    contributes_marks: true
   gates: []
 
 model_answer:
