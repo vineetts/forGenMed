@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
@@ -14,11 +15,16 @@ export const metadata: Metadata = {
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
+// Instrument-futurism type system (design spec §1.1): display face for
+// headings/microlabels, mono face for data readouts. Body stays system sans.
+const fontDisplay = Space_Grotesk({ subsets: ["latin"], display: "swap", variable: "--font-display" });
+const fontMono = JetBrains_Mono({ subsets: ["latin"], display: "swap", variable: "--font-mono" });
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const tree = (
     // suppressHydrationWarning: next-themes stamps the class on <html> pre-paint.
     <html lang="en-AU" suppressHydrationWarning>
-      <body className="min-h-screen bg-background font-sans">
+      <body className={`min-h-screen bg-background font-sans ${fontDisplay.variable} ${fontMono.variable}`}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           {children}
         </ThemeProvider>
