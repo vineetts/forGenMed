@@ -15,7 +15,9 @@ import { requireUser } from "@/lib/auth";
 import {
   db,
   scoreFeedback,
+  CHECKLIST_LABELS,
   CHECKLIST_LABEL_MEANING,
+  SECTION_SCALE_LABELS,
   SECTION_SCALE_LABEL_MEANING,
   type ChecklistLabel,
   type SectionScaleLabel,
@@ -25,6 +27,7 @@ import { isPersonalBest } from "@/lib/stats";
 import { retryScoringAction } from "@/actions/finish-attempt";
 import { PendingButton } from "@/components/pending-button";
 import { ScoreReveal } from "@/components/score-reveal";
+import { SegmentMeter, sectionTone, checklistTone } from "@/components/ui/segment-meter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -85,7 +88,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
     <div className="container py-8 max-w-4xl space-y-6">
       <div>
         <div className="text-sm text-muted-foreground mb-1">Examiner debrief</div>
-        <h1 className="text-3xl font-bold">{data.case.title}</h1>
+        <h1 className="text-3xl font-bold font-display tracking-tight">{data.case.title}</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           {data.case.specialty} · phases assessed: {ran.join(", ")}
         </p>
@@ -93,7 +96,13 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
 
       {/* Global + Empathy + Op/PS — the examiner's independent holistic impressions */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="border-violet-500/25 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-fuchsia-500/[0.07]">
+        <Card
+          className={
+            personalBest
+              ? "ring-aurora"
+              : "border-violet-500/25 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-fuchsia-500/[0.07]"
+          }
+        >
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
               <GraduationCap className="h-4 w-4" /> Global Score (examiner&apos;s independent impression)
@@ -115,7 +124,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
           </CardContent>
         </Card>
         {score.empathy && (
-          <Card>
+          <Card className="glass">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4" /> Empathy
@@ -123,21 +132,33 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
                   <Badge variant="outline" className="ml-1">inferred by examiner from transcript</Badge>
                 )}
               </CardDescription>
-              <CardTitle className="text-4xl">
-                <SectionMarkChip mark={score.empathy.mark} large />
+              <CardTitle>
+                <SegmentMeter
+                  size="md"
+                  total={6}
+                  value={SECTION_SCALE_LABELS.indexOf(score.empathy.mark)}
+                  tone={sectionTone(score.empathy.mark)}
+                  label={score.empathy.mark.replaceAll("_", " ")}
+                />
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">{score.empathy.rationale}</CardContent>
           </Card>
         )}
         {score.opPs && (
-          <Card>
+          <Card className="glass">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4" /> Overall Process/Performance
               </CardDescription>
-              <CardTitle className="text-4xl">
-                <SectionMarkChip mark={score.opPs.mark} large />
+              <CardTitle>
+                <SegmentMeter
+                  size="md"
+                  total={6}
+                  value={SECTION_SCALE_LABELS.indexOf(score.opPs.mark)}
+                  tone={sectionTone(score.opPs.mark)}
+                  label={score.opPs.mark.replaceAll("_", " ")}
+                />
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">{score.opPs.rationale}</CardContent>
@@ -146,9 +167,9 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
       </div>
 
       {/* Coaching */}
-      <Card>
+      <Card className="glass">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 font-display">
             <Lightbulb className="h-5 w-5 text-warning" /> Highest-value improvements
           </CardTitle>
         </CardHeader>
@@ -167,9 +188,9 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
       </Card>
 
       {/* Sections: holistic first, criteria beneath */}
-      <Card>
+      <Card className="glass">
         <CardHeader>
-          <CardTitle>Section marks</CardTitle>
+          <CardTitle className="font-display">Section marks</CardTitle>
           <CardDescription className="space-y-1">
             <span className="block">
               Section overall (holistic quality): {(Object.entries(SECTION_SCALE_LABEL_MEANING) as [SectionScaleLabel, string][])
@@ -200,7 +221,13 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
                   </div>
                   <div className="text-right">
                     <div className="text-xs text-muted-foreground mb-1">Section overall</div>
-                    <SectionMarkChip mark={s.section_overall.mark} large />
+                    <SegmentMeter
+                      size="md"
+                      total={6}
+                      value={SECTION_SCALE_LABELS.indexOf(s.section_overall.mark)}
+                      tone={sectionTone(s.section_overall.mark)}
+                      label={s.section_overall.mark.replaceAll("_", " ")}
+                    />
                   </div>
                 </div>
 
@@ -219,7 +246,13 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
                                 <span className="font-medium">
                                   {c.id} {cdef?.label ?? ""}
                                 </span>
-                                <ChecklistMarkChip mark={c.mark} />
+                                <SegmentMeter
+                                  size="sm"
+                                  total={3}
+                                  value={CHECKLIST_LABELS.indexOf(c.mark)}
+                                  tone={checklistTone(c.mark)}
+                                  label={c.mark.replaceAll("_", " ")}
+                                />
                               </div>
                               <p className="text-muted-foreground mt-1">{c.comment}</p>
                               {c.evidence_turns.length > 0 && (
@@ -261,9 +294,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
             </p>
           ) : (
             <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Must-pass gates
-              </div>
+              <div className="microlabel">Must-pass gates</div>
               {rubric.gates!.map((g) => {
                 const outcome = score.gates?.find((v) => v.id === g.id);
                 if (!outcome) {
@@ -311,9 +342,9 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
 
       {/* Model answer — the MVP worked-example view (per-attempt, not a library) */}
       {data.case.modelAnswer && (
-        <Card>
+        <Card className="glass">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 font-display">
               <BookOpenCheck className="h-5 w-5" /> Model answer — how an excellent candidate does this station
             </CardTitle>
           </CardHeader>
@@ -352,50 +383,6 @@ export default async function DebriefPage({ params }: { params: Promise<{ id: st
   );
 }
 
-/** Per-criterion checklist mark (CR7, 3-point: did the candidate do this, at all). */
-function ChecklistMarkChip({ mark, large }: { mark: ChecklistLabel; large?: boolean }) {
-  const strong = mark === "Done";
-  const weak = mark === "Not_done";
-  return (
-    <span
-      title={CHECKLIST_LABEL_MEANING[mark]}
-      className={
-        "inline-flex items-center rounded-full border font-semibold " +
-        (large ? "px-3 py-1 text-base " : "px-2 py-0.5 text-xs ") +
-        (strong
-          ? "bg-success/15 text-success border-success/30"
-          : weak
-            ? "bg-destructive/10 text-destructive border-destructive/30"
-            : "bg-primary/10 text-primary border-primary/30")
-      }
-    >
-      {mark.replaceAll("_", " ")}
-    </span>
-  );
-}
-
-/** Section-overall / empathy / op_ps holistic quality mark (CR7, 6-point). */
-function SectionMarkChip({ mark, large }: { mark: SectionScaleLabel; large?: boolean }) {
-  const strong = mark === "Above_Expectation" || mark === "Excellent";
-  const weak = mark === "Not_Attempted" || mark === "Poor" || mark === "Below_Expectation";
-  return (
-    <span
-      title={SECTION_SCALE_LABEL_MEANING[mark]}
-      className={
-        "inline-flex items-center rounded-full border font-semibold " +
-        (large ? "px-3 py-1 text-base " : "px-2 py-0.5 text-xs ") +
-        (strong
-          ? "bg-success/15 text-success border-success/30"
-          : weak
-            ? "bg-destructive/10 text-destructive border-destructive/30"
-            : "bg-primary/10 text-primary border-primary/30")
-      }
-    >
-      {mark.replaceAll("_", " ")}
-    </span>
-  );
-}
-
 function ScoringPendingOrFailed({
   attemptId,
   caseId,
@@ -409,8 +396,8 @@ function ScoringPendingOrFailed({
 }) {
   return (
     <div className="container py-12 max-w-2xl">
-      <h1 className="text-3xl font-bold mb-2">{title}</h1>
-      <Card className="mt-6">
+      <h1 className="text-3xl font-bold font-display tracking-tight mb-2">{title}</h1>
+      <Card className="mt-6 glass">
         <CardContent className="py-10 text-center space-y-4">
           {ended ? (
             <>

@@ -205,6 +205,10 @@ export function StationRunner(props: StationRunnerProps) {
   const pct = remaining === null ? 100 : Math.min(100, (remaining / props.totalSeconds) * 100);
   const low = remaining !== null && remaining < 60;
   const expired = remaining !== null && remaining <= 0;
+  // Minute tick overlay on the progress rail (design spec §4) — only when the
+  // station's time budget divides evenly into whole minutes.
+  const totalMinutes = props.totalSeconds / 60;
+  const showMinuteTicks = Number.isInteger(totalMinutes) && totalMinutes >= 2;
 
   return (
     <div className="flex flex-col h-[calc(100dvh-4rem)]">
@@ -223,7 +227,7 @@ export function StationRunner(props: StationRunnerProps) {
         </div>
       )}
 
-      <div className="border-b bg-background">
+      <div className="glass">
         <div className="container py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
             <Clock className={cn("h-5 w-5", low ? "text-destructive" : "text-muted-foreground")} />
@@ -236,14 +240,22 @@ export function StationRunner(props: StationRunnerProps) {
               {remaining === null ? "–:––" : formatDuration(remaining)}
             </span>
           </div>
-          <Progress
-            aria-label="Time remaining"
-            value={pct}
-            className={cn(
-              "h-2 flex-1 basis-32 min-w-24",
-              low ? "[&>div]:bg-destructive" : "[&>div]:bg-aurora",
+          <div className="relative flex-1 basis-32 min-w-24">
+            <Progress
+              aria-label="Time remaining"
+              value={pct}
+              className={cn("h-2 w-full", low ? "[&>div]:bg-destructive" : "[&>div]:bg-aurora")}
+            />
+            {showMinuteTicks && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full"
+                style={{
+                  backgroundImage: `repeating-linear-gradient(to right, transparent 0, transparent calc(${100 / totalMinutes}% - 1px), hsl(var(--foreground) / 0.18) calc(${100 / totalMinutes}% - 1px), hsl(var(--foreground) / 0.18) ${100 / totalMinutes}%)`,
+                }}
+              />
             )}
-          />
+          </div>
           <PhaseStepper phases={props.phases} current={props.phase} />
           <Button
             variant={canAdvance ? "default" : "destructive"}
@@ -288,7 +300,7 @@ export function StationRunner(props: StationRunnerProps) {
         </div>
       </div>
 
-      <div className="border-t bg-background">
+      <div className="glass">
         <div className="container py-3 max-w-3xl space-y-2">
           {!isHx && props.revealedCards.length > 0 && (
             <div className="space-y-2">
@@ -392,22 +404,29 @@ function PhaseStepper({ phases, current }: { phases: string[]; current: string }
   const idx = phases.indexOf(current);
   return (
     <div
-      className="flex items-center gap-1"
+      className="flex items-center"
       aria-label={`Station phase ${idx + 1} of ${phases.length}: ${current}`}
     >
       {phases.map((p, i) => (
-        <span
-          key={p}
-          className={cn(
-            "inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs font-semibold",
-            i < idx && "bg-success/15 text-success border-success/30",
-            i === idx && "bg-aurora text-white border-transparent shadow-sm shadow-fuchsia-500/30",
-            i > idx && "bg-muted text-muted-foreground border-transparent",
+        <div key={p} className="flex items-center">
+          <span
+            className={cn(
+              "inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md border px-1.5 font-mono text-[11px] font-semibold",
+              i < idx && "bg-success/15 text-success border-success/30",
+              i === idx && "bg-aurora text-white border-transparent shadow-md shadow-fuchsia-500/40",
+              i > idx && "bg-transparent text-muted-foreground border-border",
+            )}
+          >
+            {i < idx && <Check className="h-3 w-3" />}
+            {p}
+          </span>
+          {i < phases.length - 1 && (
+            <span
+              aria-hidden="true"
+              className={cn("h-px w-3 sm:w-5", i < idx ? "bg-success/40" : "bg-border")}
+            />
           )}
-        >
-          {i < idx && <Check className="h-3 w-3" />}
-          {p}
-        </span>
+        </div>
       ))}
     </div>
   );
@@ -450,13 +469,12 @@ function Bubble({
  */
 function SystemCard({ turn }: { turn: Turn }) {
   return (
-    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 max-w-[95%] mx-auto">
+    <div className="relative overflow-hidden rounded-lg border border-primary/30 bg-primary/5 p-3 pl-4 max-w-[95%] mx-auto">
+      <div aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-aurora" />
       <div className="flex items-start gap-2">
         <ClipboardList className="h-4 w-4 mt-0.5 text-primary shrink-0" />
         <div className="text-sm leading-relaxed whitespace-pre-line">
-          <div className="text-xs uppercase tracking-wider text-primary/80 mb-1">
-            T{turn.turnNo} · Examiner
-          </div>
+          <div className="microlabel mb-1">T{turn.turnNo} · Examiner</div>
           {turn.content}
         </div>
       </div>
