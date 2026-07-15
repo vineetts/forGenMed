@@ -121,7 +121,7 @@ export default async function DashboardPage() {
                             : "bg-muted text-foreground border-transparent")
                       }
                     >
-                      {g.code} · {g.mark}
+                      {g.code} · {g.mark.replaceAll("_", " ")}
                       {g.delta === "up" && " ↑"}
                       {g.delta === "down" && " ↓"}
                       {g.delta === "same" && " ="}

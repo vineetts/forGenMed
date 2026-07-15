@@ -51,7 +51,7 @@ export default async function BriefingPage({ params }: { params: Promise<{ id: s
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="microlabel mb-2">Candidate instructions — as on the door</p>
+          <p className="microlabel mb-2">As on the station door</p>
           <div className="rounded-lg border bg-muted/30 p-5 whitespace-pre-line text-sm leading-relaxed">
             {caseRow.candidateInstructions}
           </div>
