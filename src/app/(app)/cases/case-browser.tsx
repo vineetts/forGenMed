@@ -23,6 +23,10 @@ export type CaseListItem = {
   provenance: CaseProvenance;
 };
 
+/** Difficulty → lit-dot count for the instrument-style readout beside the text
+ *  label (design spec §3). Any value outside this map renders text only. */
+const DIFFICULTY_DOTS: Record<string, number> = { easy: 1, intermediate: 2, hard: 3 };
+
 export function CaseBrowser({ cases }: { cases: CaseListItem[] }) {
   const [q, setQ] = useState("");
   const [specialty, setSpecialty] = useState("all");
@@ -75,25 +79,49 @@ export function CaseBrowser({ cases }: { cases: CaseListItem[] }) {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filtered.map((c) => (
-          <Card key={c.id} className="flex flex-col">
+          <Card key={c.id} className="flex flex-col glass">
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
-                <CardTitle className="text-base leading-snug">{c.title}</CardTitle>
-                <Badge variant="outline" className="capitalize shrink-0">{c.difficulty}</Badge>
+                <CardTitle className="text-lg font-display leading-snug">{c.title}</CardTitle>
+                <Badge variant="outline" className="capitalize shrink-0 gap-1.5">
+                  {c.difficulty}
+                  {DIFFICULTY_DOTS[c.difficulty] != null && (
+                    <span className="flex items-center gap-0.5" aria-hidden="true">
+                      {[0, 1, 2].map((i) => (
+                        <span
+                          key={i}
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            i < DIFFICULTY_DOTS[c.difficulty] ? "bg-primary" : "bg-muted"
+                          }`}
+                        />
+                      ))}
+                    </span>
+                  )}
+                </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
                 {c.specialty}
                 {c.bodySystem ? ` · ${c.bodySystem}` : ""}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {c.year && <Badge variant="secondary" className="text-[10px]">{c.year}</Badge>}
+                {c.year && (
+                  <Badge variant="secondary" className="text-[10px] font-mono uppercase tracking-wide">
+                    {c.year}
+                  </Badge>
+                )}
                 {c.rubric.has_op_ps && (
-                  <Badge variant="secondary" className="text-[10px]">FOSCE / OP-PS</Badge>
+                  <Badge variant="secondary" className="text-[10px] font-mono uppercase tracking-wide">
+                    FOSCE / OP-PS
+                  </Badge>
                 )}
                 {c.provenance.type === "authentic-uwa" ? (
-                  <Badge variant="outline" className="text-[10px]">authentic UWA</Badge>
+                  <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-wide">
+                    authentic UWA
+                  </Badge>
                 ) : (
-                  <Badge variant="outline" className="text-[10px]">AI-generated</Badge>
+                  <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-wide">
+                    AI-generated
+                  </Badge>
                 )}
               </div>
             </CardHeader>
@@ -102,7 +130,7 @@ export function CaseBrowser({ cases }: { cases: CaseListItem[] }) {
                 <p>{c.setting}</p>
                 <p className="flex items-center gap-2">
                   <Clock className="h-3.5 w-3.5" /> {c.timeLimitMin} min ·{" "}
-                  <span className="text-xs">phases: {c.stationPhases.join(" → ")}</span>
+                  <span className="text-xs font-mono">phases: {c.stationPhases.join(" → ")}</span>
                 </p>
               </div>
               <Button asChild size="sm" className="self-start">
