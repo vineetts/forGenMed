@@ -4,9 +4,12 @@ import { requireUser } from "@/lib/auth";
 import { listUserAttempts } from "@/server/attempts";
 import { listCases } from "@/server/cases";
 import { practiceStreak, recentForm, sectionGrowth } from "@/lib/stats";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SECTION_SCALE_LABELS } from "@/lib/db";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StatTile } from "@/components/ui/stat-tile";
+import { SegmentMeter, sectionTone } from "@/components/ui/segment-meter";
 import { relativeTime } from "@/lib/utils";
 
 /** The training log (BD-35): streak, form, personal bests, section growth —
@@ -41,7 +44,7 @@ export default async function DashboardPage() {
     <div className="container py-8 space-y-8">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">
+          <h1 className="text-3xl font-display font-extrabold tracking-tight">
             Welcome back{user.displayName ? `, ${user.displayName.split(" ")[0]}` : ""} 👋
           </h1>
           <p className="text-muted-foreground mt-1">
@@ -56,12 +59,13 @@ export default async function DashboardPage() {
       </div>
 
       {attempts.length === 0 ? (
-        <Card className="border-violet-500/25 bg-gradient-to-br from-violet-500/[0.08] via-transparent to-fuchsia-500/[0.08]">
-          <CardContent className="py-14 text-center space-y-4">
+        <Card className="relative overflow-hidden border-violet-500/25 bg-gradient-to-br from-violet-500/[0.08] via-transparent to-fuchsia-500/[0.08]">
+          <div aria-hidden="true" className="absolute inset-0 z-0 bg-grid mask-fade-b pointer-events-none" />
+          <CardContent className="relative z-10 py-14 text-center space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-aurora text-white">
               <Stethoscope className="h-6 w-6" />
             </div>
-            <h2 className="text-2xl font-bold">Your first station awaits</h2>
+            <h2 className="text-2xl font-display font-bold">Your first station awaits</h2>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
               Eight minutes, one complete UWA station — history, findings, reasoning, management —
               marked by the examiner exactly like the real thing. Your streak starts today.
@@ -76,78 +80,60 @@ export default async function DashboardPage() {
       ) : (
         <>
           <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <Flame className="h-4 w-4 text-orange-500" /> Practice streak
-                </CardDescription>
-                <CardTitle className="text-3xl tabular-nums">
-                  {streak} <span className="text-base font-medium text-muted-foreground">day{streak === 1 ? "" : "s"}</span>
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <GraduationCap className="h-4 w-4 text-violet-500" /> Stations done
-                </CardDescription>
-                <CardTitle className="text-3xl tabular-nums">
-                  {scored.length}
-                  <span className="text-base font-medium text-muted-foreground"> scored · {attempts.length} total</span>
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <Trophy className="h-4 w-4 text-fuchsia-500" /> Best Global Score
-                </CardDescription>
-                <CardTitle className="text-3xl tabular-nums">
-                  {bestGlobal != null ? bestGlobal : "—"}
-                </CardTitle>
-                {bestGlobal != null && (
-                  <p className="text-[11px] text-muted-foreground">
-                    on that station&apos;s own global scale
-                  </p>
-                )}
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <TrendingUp className="h-4 w-4 text-success" /> Form
-                </CardDescription>
-                <CardTitle className="text-2xl">{formLabel}</CardTitle>
-                {form === null && (
-                  <p className="text-[11px] text-muted-foreground">unlocks after 4 scored stations</p>
-                )}
-              </CardHeader>
-            </Card>
+            <StatTile icon={<Flame className="h-4 w-4 text-orange-500" />} label="Practice streak">
+              {streak} <span className="text-base font-medium text-muted-foreground">day{streak === 1 ? "" : "s"}</span>
+            </StatTile>
+            <StatTile icon={<GraduationCap className="h-4 w-4 text-violet-500" />} label="Stations done">
+              {scored.length}
+              <span className="text-base font-medium text-muted-foreground"> scored · {attempts.length} total</span>
+            </StatTile>
+            <StatTile
+              icon={<Trophy className="h-4 w-4 text-fuchsia-500" />}
+              label="Best Global Score"
+              sub={bestGlobal != null ? "on that station's own global scale" : undefined}
+            >
+              {bestGlobal != null ? bestGlobal : "—"}
+            </StatTile>
+            <StatTile
+              icon={<TrendingUp className="h-4 w-4 text-success" />}
+              label="Form"
+              sub={form === null ? "unlocks after 4 scored stations" : undefined}
+            >
+              {formLabel}
+            </StatTile>
           </div>
 
           {growth.length > 0 && (
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Skill growth — latest station vs the one before</CardTitle>
+                <CardTitle className="text-base font-display">Skill growth — latest station vs the one before</CardTitle>
               </CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
+              <CardContent className="flex flex-wrap gap-3">
                 {growth.map((g) => (
-                  <span
-                    key={g.code}
-                    className={
-                      "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold " +
-                      (g.delta === "up"
-                        ? "bg-success/10 text-success border-success/30"
-                        : g.delta === "down"
-                          ? "bg-warning/10 text-warning border-warning/30"
-                          : "bg-muted text-foreground border-transparent")
-                    }
-                  >
-                    {g.code} · {g.mark}
-                    {g.delta === "up" && " ↑"}
-                    {g.delta === "down" && " ↓"}
-                    {g.delta === "same" && " ="}
-                  </span>
+                  <div key={g.code} className="flex flex-col items-start gap-1.5">
+                    <span
+                      className={
+                        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold " +
+                        (g.delta === "up"
+                          ? "bg-success/10 text-success border-success/30"
+                          : g.delta === "down"
+                            ? "bg-warning/10 text-warning border-warning/30"
+                            : "bg-muted text-foreground border-transparent")
+                      }
+                    >
+                      {g.code} · {g.mark.replaceAll("_", " ")}
+                      {g.delta === "up" && " ↑"}
+                      {g.delta === "down" && " ↓"}
+                      {g.delta === "same" && " ="}
+                    </span>
+                    <SegmentMeter
+                      size="sm"
+                      total={SECTION_SCALE_LABELS.length}
+                      value={SECTION_SCALE_LABELS.indexOf(g.mark)}
+                      tone={sectionTone(g.mark)}
+                      label={g.mark.replaceAll("_", " ")}
+                    />
+                  </div>
                 ))}
                 <p className="basis-full text-xs text-muted-foreground mt-1">
                   Section-overall marks on the UWA holistic section scale (Poor → Excellent).
@@ -162,7 +148,7 @@ export default async function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 font-display">
               <GraduationCap className="h-5 w-5" /> Recent attempts
             </CardTitle>
           </CardHeader>
@@ -198,7 +184,7 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 font-display">
               <Stethoscope className="h-5 w-5" /> Stations
             </CardTitle>
           </CardHeader>
