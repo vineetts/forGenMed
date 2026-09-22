@@ -372,6 +372,88 @@ and build+verify are complete (CLAUDE.md §8).*
 
 ---
 
+### CR8 · Browser-only alpha build — client-side app, student-supplied key, no server · 2026-09-22 · STATUS: propagating
+
+**Context:** The hosted path (Vercel + Neon + Clerk) is ~90% working but the remaining distance is
+all *infrastructure*, not product: Clerk account/restriction setup, per-environment variable
+scoping, allowlist configuration, and an open runtime failure on the first real authenticated
+request. Students are waiting and the timeline is short. The bottleneck is access control and
+infrastructure — neither of which is the thing being validated in an alpha. What the alpha needs to
+answer is "does the Sonnet examiner mark sensibly against the real UWA rubric," and that question
+needs zero server.
+
+**Decision:** Build a **parallel, browser-only variant** on its own long-lived branch
+(`browser-only`), deployed to students as the alpha vehicle. **This does NOT replace the hosted
+product** — `main` keeps the server architecture, stays buildable, and continues to receive
+feedback-driven fixes. The two share ~two-thirds of the codebase (all domain logic, all UI).
+
+**Shape of the browser-only variant:**
+- **No server runtime.** Next.js static export; deployable to any static host (or opened from disk).
+  Vercel becomes a CDN, not an application host. Students click a link; the app then runs entirely
+  in their own browser.
+- **No auth, no database, no env-var surface.** `middleware.ts`, `src/lib/auth.ts`, Clerk, Neon,
+  `ALLOWLIST_EMAILS`, `DEMO_MODE` all removed from this branch's build.
+- **Persistence = IndexedDB** in the student's browser. The Drizzle *types* port over unchanged;
+  only the persistence layer is swapped. Attempt/turn/score invariants (unique turn numbering, one
+  score per attempt) are re-implemented against the store.
+- **Cases bundled at build time** — `content/cases/*/case.yaml` validated by the existing Zod schema
+  and emitted as a static module, instead of being seeded into Postgres. Case images are copied to
+  `public/` instead of served through the auth-gated image route.
+- **Student-supplied Anthropic key**, entered once and held in browser storage, used to call
+  Anthropic directly from the browser (`dangerouslyAllowBrowser`). Resolves the cost-exposure
+  objection to an unauthenticated public deployment: there is no platform key to drain.
+  `src/ai/mock.ts` remains available as a keyless fallback so a student without a key can still
+  walk the flow.
+- **Alpha telemetry by export, not by database** — a "copy/export my session data" action producing
+  the transcript + marks as JSON, paired with a feedback form (BD-47).
+
+**Why a branch and not a flag:** a build-target flag inside one codebase is the more elegant answer
+and avoids drift, but it costs upfront design time this timeline doesn't have. Divergence is the
+accepted price; see BD-50 for the revisit trigger.
+
+**Doc-propagation scope (deliberate deviation from the usual CR pattern):** this CR's children are
+applied **on the `browser-only` branch only**. `main`'s docs continue to describe the hosted
+architecture, because the hosted architecture is still real and still the post-alpha direction.
+If the browser-only variant is later adopted as the primary product, this CR is re-propagated to
+`main` and that decision gets its own entry. Recording this explicitly rather than leaving the
+branch's docs silently out of step with `main`'s.
+
+**Impact assessment (branch-scoped, see note above):**
+```
+CR8-PLAN    → docs/BROWSER_ONLY_IMPLEMENTATION_PLAN.md — new: reusable-vs-rebuild inventory,
+                                    module layout, build order, FR/NFR with acceptance criteria
+                                    (CLAUDE.md §5).                                               [ ]
+CR8-SPIKE   → spike result recorded here — browser→Anthropic direct access, INCLUDING streaming,
+                                    must be proven before any other work. Blocking: if it fails,
+                                    there is no browser-only variant without a proxy (= a server
+                                    again) and this CR is withdrawn. Tracked as BD-46.            [ ]
+CR8-STORE   → src/lib/store/* — IndexedDB layer mirroring the existing src/server/* query
+                                    signatures so call sites change as little as possible.        [ ]
+CR8-CASES   → scripts/build-cases.ts + src/generated/ — build-time YAML→static module, reusing
+                                    content/cases/_schema.ts validation.                          [ ]
+CR8-AI      → src/ai/* — key resolution moves from process.env (src/lib/key-source.ts, server-only
+                                    by contract) to browser storage; prompt builders, tool schema
+                                    and mock are pure and carry over unchanged.                   [ ]
+CR8-ROUTES  → src/app/* — pages become client components; runtime-generated ids (attemptId) move
+                                    off path params, which static export cannot pre-render.       [ ]
+CR8-EXPORT  → session export + feedback hook (BD-47).                                             [ ]
+CR8-DEPLOY  → docs/DEPLOYMENT.md (branch copy) — static export + Vercel Deployment Protection as
+                                    the access-control mechanism, replacing Clerk + allowlist.    [ ]
+CR8-TEST    → docs/TEST_SPEC.md (branch copy) + acceptance walkthrough re-pointed at the static
+                                    build. Scoring-math parity with main is a required check —
+                                    the pure modules must produce identical results.              [ ]
+CR8-CLAUDE  → CLAUDE.md (branch copy) §10 — stack/run section describes the browser-only target.  [ ]
+```
+
+**BUILD & VERIFY (required for `done`):**
+```
+CR8-BUILD  → code + tests     — static export builds; acceptance walkthrough passes against it;
+                                unit suites (scoring, phase, examiner shapes) green and parity-
+                                checked against main's results.                                   [ ]
+```
+
+---
+
 ## Build-time decisions log (`BD-n`) — categorised by release milestone
 
 > **Purpose:** small build-time decisions (defaults chosen, features deferred, workarounds,
@@ -650,6 +732,60 @@ separate" (flagship convention) or "60% of a 100% total that ES/GS complete" (th
 convention). Affects: `uwa-anaesthetics-ponv`, `uwa-gensurg-postop-fever`, `uwa-leaps-covid-vaccine`
 (also BD-37), `uwa-oncology-mscc`, `uwa-palliative-hf`, `uwa-ruralgp-sti` (also BD-38).
 **Trigger to decide:** pre-alpha readiness review, alongside BD-37/38/39/40.
+
+#### BD-46 · Browser→Anthropic direct access (incl. streaming) is unproven · 2026-09-22 · open · milestone: this-build
+**Decision needed:** whether the Anthropic API can be called directly from a browser with
+`dangerouslyAllowBrowser` — specifically whether **streaming** patient turns works, not just
+single-shot requests. CR8's entire architecture rests on this.
+**Why it matters:** if it fails, the browser-only variant needs a relay/proxy to reach Anthropic —
+which is a server, which defeats the purpose, and CR8 is withdrawn.
+**Trigger to decide:** first task of the CR8 build, before any other work. Timeboxed spike.
+
+#### BD-47 · Alpha telemetry by student export + feedback form, not a central database · 2026-09-22 · resolved · milestone: pre-alpha
+**Decision:** CR8 removes the server database, so the platform captures nothing centrally. Alpha
+evidence is gathered instead by (a) an in-app "export/copy my session data" action producing the
+transcript + marks as JSON, and (b) a feedback form surfaced at session start (so it isn't
+forgotten at the end) collecting the subjective read.
+**Why:** the alpha's question is whether the Sonnet examiner marks sensibly — answerable only from
+real transcripts and marks. A feedback form alone captures impressions, not evidence; the export
+is what makes the pilot produce reviewable data at all.
+**Cost accepted:** collection is manual and opt-in; some students will not return data.
+**Trigger to revisit:** if return rate is too low to support the ~50-attempt review, or when a
+server exists again post-alpha.
+
+#### BD-48 · UWA case content on an unauthenticated public deployment · 2026-09-22 · open · milestone: pre-alpha
+**Decision needed:** how the case library is protected once CR8 removes Clerk and the allowlist.
+Case provenance is `authentic-uwa`; a static deployment bundles that content into JavaScript every
+visitor downloads, and a public URL is search-indexable. **Repository/branch access controls do
+NOT address this** — they protect source, not the deployed bundle.
+**Candidate answer:** Vercel Deployment Protection (shared password on the whole deployment,
+enforced before any file is served) — recovers the access control the allowlist was meant to
+provide, without Clerk. Subject to plan availability. Minimum fallback: `noindex` + unlisted URL.
+**Trigger to decide:** before the URL is shared with any student.
+
+#### BD-49 · Who funds and issues the student Anthropic keys · 2026-09-22 · open · milestone: pre-alpha
+**Decision needed:** whether students create their own Anthropic console accounts (requires a
+credit card each — plausibly the largest adoption risk in CR8, for a non-technical audience) or
+whether the project issues one key per student from a spend-capped workspace.
+**Leaning:** project-issued keys — keeps spend bounded and revocable per student, and removes
+account/billing setup from the student's path entirely.
+**Trigger to decide:** before recruiting, alongside BD-48.
+
+#### BD-50 · `browser-only` branch divergence from `main` · 2026-09-22 · deferred-revisit(post-alpha) · milestone: post-alpha
+**Decision:** CR8 ships as a separate long-lived branch rather than a build-target flag in one
+codebase. A flag is the cleaner engineering answer and avoids drift; a branch is faster now and
+keeps `main` stable while it continues to receive feedback fixes.
+**Cost accepted:** the shared two-thirds (domain logic, UI) will drift between the branches, and
+fixes may need applying twice.
+**Trigger to revisit:** after the alpha — either fold the browser variant back in behind a flag, or
+retire one of the two paths.
+
+#### BD-51 · Browser-local storage is the only copy of a student's history · 2026-09-22 · resolved · milestone: pre-alpha
+**Decision:** accept that clearing site data, switching browser, or switching device loses a
+student's attempt history entirely. No sync, no account, no recovery.
+**Why:** acceptable for a short pilot, and removing accounts is the entire point of CR8.
+**Mitigation:** tell students plainly in-app, and make the export action prominent.
+**Trigger to revisit:** post-alpha, if history loss actually bites during the pilot.
 
 ---
 
