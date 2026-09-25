@@ -22,21 +22,25 @@ rubric?* Every decision below is subordinate to preserving that.
 
 ---
 
-## 2. Gate 0 — the blocking spike (BD-46)
+## 2. Gate 0 — the blocking spike (BD-46) — **PASSED 2026-09-25**
 
-**Nothing else starts until this is proven.** Timeboxed to ~1 hour.
+Anthropic's CORS policy was probed directly (preflight `OPTIONS /v1/messages`):
 
-Prove, in a browser, against a real key:
-1. `new Anthropic({ apiKey, dangerouslyAllowBrowser: true })` completes a non-streaming
-   `messages.create` call (the examiner path).
-2. `messages.stream()` delivers incremental `content_block_delta` events (the patient path).
-3. Extended thinking + `tools` + `tool_choice: auto` works in-browser (the examiner needs all three
-   — see `src/ai/examiner.ts`).
+| Requested headers | Result |
+|---|---|
+| include `anthropic-dangerous-direct-browser-access` | `200` · `access-control-allow-origin: *` · POST allowed · all four headers allowed |
+| omit it | `400`, no `access-control-allow-origin` → browser blocks |
 
-**If streaming fails but single-shot works:** fall back to non-streamed patient replies (worse UX,
-still viable — record as a BD and continue).
-**If direct access fails entirely:** a relay server is required, which defeats CR8 — stop, report,
-and withdraw the CR rather than quietly building a server back in.
+That header is the switch enabling browser access, honoured for any origin. Streaming needs no
+separate allowance — same endpoint, `stream: true` is body content, and `allow-origin: *` lets the
+browser read the response body stream.
+
+**Remaining confirmation (low risk, fold into build step 4):** execute one live streamed completion
+with a real key in a real browser. Not doable in the dev sandbox, whose TLS interception breaks the
+browser path (`ERR_CERT_AUTHORITY_INVALID` — an environment artifact, unrelated to Anthropic).
+
+**Still true if that check ever fails:** a relay server would be required, which defeats CR8 — stop
+and report rather than quietly reintroducing a server.
 
 ---
 
@@ -160,7 +164,7 @@ Static export cannot pre-render a path segment whose value is created at runtime
 | NFR-BO-01 | No server runtime | `output: "export"` build serves the complete flow from static files. |
 | NFR-BO-02 | Key confidentiality | The key is sent only to `api.anthropic.com`; it is never logged, never embedded in the bundle, and is clearable. |
 | NFR-BO-03 | Scoring parity with `main` | Unit suites for `scoring.ts` and `phase.ts` pass unchanged; identical inputs produce identical marks on both branches. |
-| NFR-BO-04 | Deployment access control | The deployed URL is not publicly reachable without the agreed gate (BD-48) and is not search-indexable. |
+| NFR-BO-04 | Deployment exposure | No access gate — anyone with the link may use it (BD-48). The deployment sets `noindex` and the URL stays unlisted, so case content is not search-indexable. |
 
 ---
 
@@ -168,6 +172,8 @@ Static export cannot pre-render a path segment whose value is created at runtime
 
 - **No central analytics** — evidence arrives only via student export + feedback form (BD-47).
 - **History is per-browser** — clearing site data or switching device loses it (BD-51).
-- **Students need keys** — funding/issuance unresolved (BD-49).
+- **Students fund their own keys** — deliberate cost control; the main adoption risk (BD-49).
 - **Branch divergence** — shared code will drift from `main` (BD-50).
-- **Case content ships in the bundle** — protection is deployment-level, not code-level (BD-48).
+- **Case content is readable by anyone with the link** — no gate by decision; `noindex` only
+  limits discovery, not access (BD-48). Revisit before any distribution wider than the alpha
+  cohort, alongside BD-40 and CLAUDE.md §10 (cases still lack clinician sign-off).

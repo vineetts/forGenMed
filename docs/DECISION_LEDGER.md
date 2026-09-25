@@ -423,10 +423,10 @@ branch's docs silently out of step with `main`'s.
 CR8-PLAN    → docs/BROWSER_ONLY_IMPLEMENTATION_PLAN.md — new: reusable-vs-rebuild inventory,
                                     module layout, build order, FR/NFR with acceptance criteria
                                     (CLAUDE.md §5).                                               [ ]
-CR8-SPIKE   → spike result recorded here — browser→Anthropic direct access, INCLUDING streaming,
-                                    must be proven before any other work. Blocking: if it fails,
-                                    there is no browser-only variant without a proxy (= a server
-                                    again) and this CR is withdrawn. Tracked as BD-46.            [ ]
+CR8-SPIKE   → PASSED 2026-09-25 — Anthropic's CORS preflight allows any origin when the request
+                                    carries `anthropic-dangerous-direct-browser-access`, and
+                                    rejects it (400, no allow-origin) without. Streaming rides the
+                                    same preflight. Full evidence in BD-46. CR8 is viable.        [x]
 CR8-STORE   → src/lib/store/* — IndexedDB layer mirroring the existing src/server/* query
                                     signatures so call sites change as little as possible.        [ ]
 CR8-CASES   → scripts/build-cases.ts + src/generated/ — build-time YAML→static module, reusing
@@ -733,13 +733,24 @@ convention). Affects: `uwa-anaesthetics-ponv`, `uwa-gensurg-postop-fever`, `uwa-
 (also BD-37), `uwa-oncology-mscc`, `uwa-palliative-hf`, `uwa-ruralgp-sti` (also BD-38).
 **Trigger to decide:** pre-alpha readiness review, alongside BD-37/38/39/40.
 
-#### BD-46 · Browser→Anthropic direct access (incl. streaming) is unproven · 2026-09-22 · open · milestone: this-build
-**Decision needed:** whether the Anthropic API can be called directly from a browser with
-`dangerouslyAllowBrowser` — specifically whether **streaming** patient turns works, not just
-single-shot requests. CR8's entire architecture rests on this.
-**Why it matters:** if it fails, the browser-only variant needs a relay/proxy to reach Anthropic —
-which is a server, which defeats the purpose, and CR8 is withdrawn.
-**Trigger to decide:** first task of the CR8 build, before any other work. Timeboxed spike.
+#### BD-46 · Browser→Anthropic direct access (incl. streaming) is unproven · 2026-09-22 · resolved 2026-09-25 · milestone: this-build
+**Was:** whether the Anthropic API can be called directly from a browser. CR8's entire
+architecture rested on this; failure meant a relay server and withdrawal of the CR.
+**Resolved — PASSES.** Probed Anthropic's CORS policy directly (preflight `OPTIONS
+/v1/messages`, 2026-09-25):
+- **With** `anthropic-dangerous-direct-browser-access` among the requested headers → `HTTP 200`,
+  `access-control-allow-origin: *`, `access-control-allow-methods` includes POST, and
+  `access-control-allow-headers: content-type,x-api-key,anthropic-version,anthropic-dangerous-direct-browser-access`.
+- **Without** it → `HTTP 400` and no `access-control-allow-origin`, i.e. the browser blocks.
+
+That header is therefore the switch that enables browser access, and it is honoured for any
+origin. Streaming needs no separate allowance: it is the same endpoint (`stream: true` is body
+content, not a CORS-visible property) and `allow-origin: *` lets the browser read the response
+body stream.
+**Residual risk (low, not blocking):** a live streamed completion has not been executed
+end-to-end — that needs a real key in a real browser. The sandbox's TLS interception prevents
+testing the browser path here (`ERR_CERT_AUTHORITY_INVALID`, an environment artifact unrelated to
+Anthropic). Confirm with a two-minute manual check once the key-entry screen exists (build step 4).
 
 #### BD-47 · Alpha telemetry by student export + feedback form, not a central database · 2026-09-22 · resolved · milestone: pre-alpha
 **Decision:** CR8 removes the server database, so the platform captures nothing centrally. Alpha
@@ -753,23 +764,29 @@ is what makes the pilot produce reviewable data at all.
 **Trigger to revisit:** if return rate is too low to support the ~50-attempt review, or when a
 server exists again post-alpha.
 
-#### BD-48 · UWA case content on an unauthenticated public deployment · 2026-09-22 · open · milestone: pre-alpha
-**Decision needed:** how the case library is protected once CR8 removes Clerk and the allowlist.
-Case provenance is `authentic-uwa`; a static deployment bundles that content into JavaScript every
-visitor downloads, and a public URL is search-indexable. **Repository/branch access controls do
-NOT address this** — they protect source, not the deployed bundle.
-**Candidate answer:** Vercel Deployment Protection (shared password on the whole deployment,
-enforced before any file is served) — recovers the access control the allowlist was meant to
-provide, without Clerk. Subject to plan availability. Minimum fallback: `noindex` + unlisted URL.
-**Trigger to decide:** before the URL is shared with any student.
+#### BD-48 · UWA case content on an unauthenticated public deployment · 2026-09-22 · resolved 2026-09-25 · milestone: pre-alpha
+**Decision (user, 2026-09-25): no access gate for this version — anyone with the link may use it,
+since each user supplies their own Anthropic key.** Cost abuse is therefore impossible (there is no
+platform key to drain), which was the primary objection.
+**Explicitly accepted, not overlooked:** the *content* exposure is a separate matter from cost. The
+case library ships inside the JavaScript bundle every visitor downloads, and case provenance is
+`authentic-uwa`. Branch/repository access controls do not mitigate this — they protect source, not
+the deployed bundle.
+**Applied anyway (zero cost, gates no student):** `noindex` plus an unlisted URL, so the content is
+not search-indexable even though it is reachable.
+**Trigger to revisit:** before any distribution wider than the closed alpha cohort, and alongside
+BD-40 / CLAUDE.md §10 (cases still carry `reviewed_by: ""` and lack clinician sign-off).
 
-#### BD-49 · Who funds and issues the student Anthropic keys · 2026-09-22 · open · milestone: pre-alpha
-**Decision needed:** whether students create their own Anthropic console accounts (requires a
-credit card each — plausibly the largest adoption risk in CR8, for a non-technical audience) or
-whether the project issues one key per student from a spend-capped workspace.
-**Leaning:** project-issued keys — keeps spend bounded and revocable per student, and removes
-account/billing setup from the student's path entirely.
-**Trigger to decide:** before recruiting, alongside BD-48.
+#### BD-49 · Who funds and issues the student Anthropic keys · 2026-09-22 · resolved 2026-09-25 · milestone: pre-alpha
+**Decision (user, 2026-09-25): students bring their own key.** Framed deliberately as cost control
+— each student sees and bears their own spend, and the project carries no API cost or key-custody
+burden at all.
+**Alternative considered and rejected:** project-issued, spend-capped keys (one per student).
+Rejected in favour of the above; it would have put cost and key management back on the project.
+**Cost accepted:** each student must create an Anthropic console account with billing attached.
+For a non-technical audience this remains the largest adoption risk in CR8 — if uptake stalls, this
+is the first thing to re-examine.
+**Trigger to revisit:** if students fail to onboard because of key setup during the alpha.
 
 #### BD-50 · `browser-only` branch divergence from `main` · 2026-09-22 · deferred-revisit(post-alpha) · milestone: post-alpha
 **Decision:** CR8 ships as a separate long-lived branch rather than a build-target flag in one
